@@ -166,56 +166,104 @@ function addTreeInstances(
   group.add(mesh);
 }
 
-function addLeafClusters(group: THREE.Group, trees: TreeInstance[]): void {
+function makeIndividualLeafGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.quadraticCurveTo(-0.15, 0.12, -0.17, 0.34);
+  shape.quadraticCurveTo(-0.16, 0.55, 0, 0.72);
+  shape.quadraticCurveTo(0.16, 0.55, 0.17, 0.34);
+  shape.quadraticCurveTo(0.15, 0.12, 0, 0);
+
+  const geometry = new THREE.ShapeGeometry(shape, 8);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
   if (trees.length === 0) return;
-  // Small, individually rotated leaf clusters break up the smooth canopy silhouette.
-  const geometry = new THREE.SphereGeometry(1, 10, 8);
+
+  // Each leaf is its own tapered, two-sided polygon, placed on the outer canopy
+  // surface. Instancing keeps the detail affordable even with many roadside trees.
+  const leavesPerTree = 104;
+  const capacity = trees.length * leavesPerTree;
+  const geometry = makeIndividualLeafGeometry();
   const material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.96,
-    metalness: 0
+    roughness: 0.94,
+    metalness: 0,
+    side: THREE.DoubleSide
   });
-  const perTree = 18;
-  const mesh = new THREE.InstancedMesh(geometry, material, trees.length * perTree);
-  mesh.name = "FOREST_LEAF_CLUSTERS_NEAR";
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
+  const leaves = new THREE.InstancedMesh(geometry, material, capacity);
+  leaves.name = "FOREST_INDIVIDUAL_LEAVES_NEAR";
+  leaves.castShadow = false;
+  leaves.receiveShadow = false;
+  leaves.frustumCulled = true;
+
   const matrix = new THREE.Matrix4();
+  const basis = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
   const position = new THREE.Vector3();
   const scale = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const outward = new THREE.Vector3();
+  const tipDirection = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+  const random = makeRandom(0x1eaF2026);
   let instance = 0;
 
   for (const tree of trees) {
-    for (let leaf = 0; leaf < perTree; leaf++) {
-      const angle = (leaf / perTree) * Math.PI * 2 + tree.yaw;
-      const ring = 0.38 + ((leaf * 7) % 5) * 0.105;
-      const vertical = -0.22 + ((leaf * 11) % 9) * 0.065;
-      const radius = tree.crownWidth * ring;
+    const crownCenterY = tree.groundY + tree.trunkHeight + tree.crownHeight * 0.12;
+
+    for (let leaf = 0; leaf < leavesPerTree; leaf++) {
+      const azimuth = random() * Math.PI * 2;
+      const elevation = random() * 1.62 - 0.44;
+      const horizontal = Math.sqrt(Math.max(0.12, 1 - elevation * elevation));
+      const radiusX = tree.crownWidth * (0.82 + random() * 0.12);
+      const radiusZ = tree.crownWidth * 0.88 * (0.82 + random() * 0.12);
+      const verticalRadius = tree.crownHeight * (0.76 + random() * 0.12);
+
       position.set(
-        tree.x + Math.cos(angle) * radius,
-        tree.groundY + tree.trunkHeight + tree.crownHeight * (0.12 + vertical),
-        tree.z + Math.sin(angle) * radius
+        tree.x + Math.cos(azimuth) * horizontal * radiusX,
+        crownCenterY + elevation * verticalRadius,
+        tree.z + Math.sin(azimuth) * horizontal * radiusZ
       );
-      quaternion.setFromEuler(new THREE.Euler(
-        0.18 + ((leaf % 3) - 1) * 0.16,
-        angle,
-        ((leaf % 5) - 2) * 0.13
+
+      outward.set(
+        Math.cos(azimuth) * horizontal / Math.max(0.1, radiusX),
+        elevation / Math.max(0.1, verticalRadius),
+        Math.sin(azimuth) * horizontal / Math.max(0.1, radiusZ)
+      ).normalize();
+
+      tipDirection.copy(outward).multiplyScalar(0.38 + random() * 0.12)
+        .addScaledVector(up, 0.58 + random() * 0.18)
+        .normalize();
+      right.crossVectors(tipDirection, outward).normalize();
+      if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+      normal.crossVectors(right, tipDirection).normalize();
+      basis.makeBasis(right, tipDirection, normal);
+      quaternion.setFromRotationMatrix(basis);
+      quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        (random() - 0.5) * 0.34
       ));
-      const leafScale = 0.22 + ((leaf * 13) % 5) * 0.035;
-      scale.set(leafScale * 1.55, leafScale * 0.62, leafScale);
+
+      const leafScale = 0.72 + random() * 0.44;
+      scale.set(leafScale, leafScale, leafScale);
       matrix.compose(position, quaternion, scale);
-      mesh.setMatrixAt(instance, matrix);
-      const tint = tree.color.clone().multiplyScalar(0.82 + (leaf % 6) * 0.055);
-      mesh.setColorAt(instance, tint);
+      leaves.setMatrixAt(instance, matrix);
+
+      const tint = tree.color.clone().multiplyScalar(0.9 + random() * 0.24);
+      leaves.setColorAt(instance, tint);
       instance++;
     }
   }
 
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.computeBoundingSphere();
-  group.add(mesh);
+  leaves.count = instance;
+  leaves.instanceMatrix.needsUpdate = true;
+  if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+  leaves.computeBoundingSphere();
+  group.add(leaves);
 }
 
 function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
@@ -420,7 +468,7 @@ export class TreeSystem {
     addTreeInstances(this.group, coniferFarGeometry, coniferMaterialFar, coniferFar, "conifer", false);
     addBranches(this.group, trunksNear);
     addRoots(this.group, trunksNear, heightAt);
-    addLeafClusters(this.group, broadleafNear);
+    addIndividualLeaves(this.group, broadleafNear);
     this.addUnderstory(samples, trackWidth, heightAt, random);
   }
 

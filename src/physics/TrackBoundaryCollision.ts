@@ -7,6 +7,8 @@ type BoundarySegment = {
   abx: number;
   abz: number;
   lengthSquared: number;
+  ay: number;
+  aby: number;
   tangentX: number;
   tangentZ: number;
 };
@@ -36,6 +38,7 @@ export class TrackBoundaryCollision {
       const a = points[index];
       const b = points[(index + 1) % sampleCount];
       const abx = b.x - a.x;
+      const aby = b.y - a.y;
       const abz = b.z - a.z;
       const lengthSquared = abx * abx + abz * abz;
       if (lengthSquared < 1e-8) continue;
@@ -44,12 +47,41 @@ export class TrackBoundaryCollision {
         ax: a.x,
         az: a.z,
         abx,
+        aby,
         abz,
+        ay: a.y,
         lengthSquared,
         tangentX: abx * inverseLength,
         tangentZ: abz * inverseLength
       });
     }
+  }
+
+  getRoadSurfaceHeight(x: number, z: number): number {
+    let nearestDistanceSquared = Number.POSITIVE_INFINITY;
+    let nearestSurfaceHeight = 0;
+
+    for (const segment of this.segments) {
+      const relativeX = x - segment.ax;
+      const relativeZ = z - segment.az;
+      const t = THREE.MathUtils.clamp(
+        (relativeX * segment.abx + relativeZ * segment.abz) / segment.lengthSquared,
+        0,
+        1
+      );
+      const closestX = segment.ax + segment.abx * t;
+      const closestZ = segment.az + segment.abz * t;
+      const dx = x - closestX;
+      const dz = z - closestZ;
+      const distanceSquared = dx * dx + dz * dz;
+
+      if (distanceSquared < nearestDistanceSquared) {
+        nearestDistanceSquared = distanceSquared;
+        nearestSurfaceHeight = segment.ay + segment.aby * t - 0.12;
+      }
+    }
+
+    return nearestSurfaceHeight;
   }
 
   resolveMotion(
@@ -65,7 +97,9 @@ export class TrackBoundaryCollision {
     if (startResolution.collided) return startResolution;
 
     const distance = Math.hypot(endX - startX, endZ - startZ);
-    const steps = Math.max(1, Math.min(32, Math.ceil(distance / 0.4)));
+    // Never cap the number of sweep samples: long frame steps must not tunnel
+    // through the trackside boundary between two collision checks.
+    const steps = Math.max(1, Math.ceil(distance / 0.2));
     let safeX = startX;
     let safeZ = startZ;
 

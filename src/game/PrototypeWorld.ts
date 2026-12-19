@@ -96,7 +96,11 @@ export class PrototypeWorld {
     this.speed = 0;
     this.elapsedSeconds = 0;
     this.gear = 1;
-    this.vehicleGroup.position.set(start.x, 0.1, start.z);
+    this.vehicleGroup.position.set(
+      start.x,
+      this.boundaryCollision.getRoadSurfaceHeight(start.x, start.z) - 0.08,
+      start.z
+    );
     this.vehicleGroup.rotation.set(0, this.heading, 0);
     for (const wheel of this.wheelMeshes) wheel.rotation.x = 0;
     this.cameraRig.camera.position.set(start.x - Math.sin(this.heading) * 10, 5.2, start.z - Math.cos(this.heading) * 10);
@@ -141,7 +145,14 @@ export class PrototypeWorld {
       this.speed = 0;
     }
 
-    this.vehicleGroup.position.set(this.position.x, 0.1, this.position.z);
+    // Keep the wheels supported by the actual sampled road height. The track is
+    // not a physics rigid body in this prototype, so vertical support is resolved
+    // explicitly to prevent the car from sinking through elevated or banked mesh.
+    this.vehicleGroup.position.set(
+      this.position.x,
+      this.boundaryCollision.getRoadSurfaceHeight(this.position.x, this.position.z) - 0.08,
+      this.position.z
+    );
     this.vehicleGroup.rotation.y = this.heading;
 
     for (const wheel of this.wheelMeshes) wheel.rotation.x -= (this.speed / 0.34) * stepSeconds;
@@ -322,7 +333,11 @@ export class PrototypeWorld {
     }
 
     const start = this.createTrackCurve().getPointAt(0.015);
-    this.vehicleGroup.position.set(start.x, 0.1, start.z);
+    this.vehicleGroup.position.set(
+      start.x,
+      this.boundaryCollision.getRoadSurfaceHeight(start.x, start.z) - 0.08,
+      start.z
+    );
   }
 
   private disposeObject(root: THREE.Object3D): void {
