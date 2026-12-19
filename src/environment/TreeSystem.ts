@@ -138,6 +138,17 @@ function makeTrunkGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
+function groupTreesIntoChunks(trees: TreeInstance[], chunkSize = 160): TreeInstance[][] {
+  const chunks = new Map<string, TreeInstance[]>();
+  for (const tree of trees) {
+    const key = Math.floor(tree.x / chunkSize) + ":" + Math.floor(tree.z / chunkSize);
+    const chunk = chunks.get(key) ?? [];
+    chunk.push(tree);
+    chunks.set(key, chunk);
+  }
+  return Array.from(chunks.values());
+}
+
 function addTreeInstances(
   group: THREE.Group,
   geometry: THREE.BufferGeometry,
@@ -218,6 +229,12 @@ function makeIndividualLeafGeometry(): THREE.BufferGeometry {
 }
 
 function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
+  for (const chunk of groupTreesIntoChunks(trees, 160)) {
+    addIndividualLeavesChunk(group, chunk);
+  }
+}
+
+function addIndividualLeavesChunk(group: THREE.Group, trees: TreeInstance[]): void {
   if (trees.length === 0) return;
 
   const leavesPerTree = 56;
@@ -313,11 +330,7 @@ function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
 
       const veinTint = tint.clone().multiplyScalar(0.52);
       const veinDefinitions = [
-        { x: 0, y: 0.38, dx: 0, dy: 0.68, length: 0.68 },
-        { x: -0.015, y: 0.25, dx: -0.12, dy: 0.13, length: 0.19 },
-        { x: 0.015, y: 0.25, dx: 0.12, dy: 0.13, length: 0.19 },
-        { x: -0.012, y: 0.43, dx: -0.13, dy: 0.12, length: 0.19 },
-        { x: 0.012, y: 0.43, dx: 0.13, dy: 0.12, length: 0.19 }
+        { x: 0, y: 0.38, dx: 0, dy: 0.68, length: 0.68 }
       ];
 
       for (const vein of veinDefinitions) {
@@ -349,6 +362,12 @@ function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
 }
 
 function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
+  for (const chunk of groupTreesIntoChunks(trees, 160)) {
+    addBranchesChunk(group, chunk);
+  }
+}
+
+function addBranchesChunk(group: THREE.Group, trees: TreeInstance[]): void {
   if (trees.length === 0) return;
   const branchesPerTree = 8;
   const geometry = new THREE.CylinderGeometry(0.045, 0.105, 1, 10, 3);
@@ -390,6 +409,16 @@ function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
 
 
 function addRoots(
+  group: THREE.Group,
+  trees: TreeInstance[],
+  heightAt: (x: number, z: number) => number
+): void {
+  for (const chunk of groupTreesIntoChunks(trees, 160)) {
+    addRootsChunk(group, chunk, heightAt);
+  }
+}
+
+function addRootsChunk(
   group: THREE.Group,
   trees: TreeInstance[],
   heightAt: (x: number, z: number) => number
@@ -543,12 +572,12 @@ export class TreeSystem {
     const coniferNearGeometry = makeConiferGeometry(28);
     const coniferFarGeometry = makeConiferGeometry(18);
 
-    addTreeInstances(this.group, trunkGeometry, barkMaterial, trunksNear, "trunk", false);
-    addTreeInstances(this.group, trunkGeometry, barkMaterial, trunksFar, "trunk", false);
-    addTreeInstances(this.group, broadleafNearGeometry, broadleafMaterialNear, broadleafNear, "broadleaf", false);
-    addTreeInstances(this.group, broadleafFarGeometry, broadleafMaterialFar, broadleafFar, "broadleaf", false);
-    addTreeInstances(this.group, coniferNearGeometry, coniferMaterialNear, coniferNear, "conifer", false);
-    addTreeInstances(this.group, coniferFarGeometry, coniferMaterialFar, coniferFar, "conifer", false);
+    for (const chunk of groupTreesIntoChunks(trunksNear)) addTreeInstances(this.group, trunkGeometry, barkMaterial, chunk, "trunk", false);
+    for (const chunk of groupTreesIntoChunks(trunksFar)) addTreeInstances(this.group, trunkGeometry, barkMaterial, chunk, "trunk", false);
+    for (const chunk of groupTreesIntoChunks(broadleafNear)) addTreeInstances(this.group, broadleafNearGeometry, broadleafMaterialNear, chunk, "broadleaf", false);
+    for (const chunk of groupTreesIntoChunks(broadleafFar)) addTreeInstances(this.group, broadleafFarGeometry, broadleafMaterialFar, chunk, "broadleaf", false);
+    for (const chunk of groupTreesIntoChunks(coniferNear)) addTreeInstances(this.group, coniferNearGeometry, coniferMaterialNear, chunk, "conifer", false);
+    for (const chunk of groupTreesIntoChunks(coniferFar)) addTreeInstances(this.group, coniferFarGeometry, coniferMaterialFar, chunk, "conifer", false);
     addBranches(this.group, trunksNear);
     addRoots(this.group, trunksNear, heightAt);
     addIndividualLeaves(this.group, broadleafNear);
