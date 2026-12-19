@@ -10,7 +10,7 @@ export interface QualityProfile {
 
 const QUALITY_PROFILES: Record<Exclude<QualityLevel, "auto">, QualityProfile> = {
   low: { pixelRatioLimit: 0.85, antialias: false, shadows: false, shadowMapSize: 256, toneMappingExposure: 1.08 },
-  medium: { pixelRatioLimit: 1, antialias: false, shadows: true, shadowMapSize: 512, toneMappingExposure: 1.1 },
+  medium: { pixelRatioLimit: 1, antialias: false, shadows: false, shadowMapSize: 256, toneMappingExposure: 1.1 },
   high: { pixelRatioLimit: 1.35, antialias: true, shadows: true, shadowMapSize: 1024, toneMappingExposure: 1.12 }
 };
 
