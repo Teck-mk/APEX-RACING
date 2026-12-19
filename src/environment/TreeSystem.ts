@@ -220,7 +220,7 @@ function makeIndividualLeafGeometry(): THREE.BufferGeometry {
 function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
   if (trees.length === 0) return;
 
-  const leavesPerTree = 180;
+  const leavesPerTree = 56;
   const capacity = trees.length * leavesPerTree;
   const geometry = makeIndividualLeafGeometry();
   const leafMaterial = new THREE.MeshStandardMaterial({
@@ -242,7 +242,7 @@ function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
     roughness: 1,
     side: THREE.DoubleSide
   });
-  const veinsPerLeaf = 5;
+  const veinsPerLeaf = 1;
   const veins = new THREE.InstancedMesh(veinGeometry, veinMaterial, capacity * veinsPerLeaf);
   veins.name = "FOREST_LEAF_VEINS_NEAR";
   veins.castShadow = false;
@@ -350,12 +350,12 @@ function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
 
 function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
   if (trees.length === 0) return;
-  const branchesPerTree = 15;
+  const branchesPerTree = 8;
   const geometry = new THREE.CylinderGeometry(0.045, 0.105, 1, 10, 3);
   const material = createBarkMaterial();
   const mesh = new THREE.InstancedMesh(geometry, material, trees.length * branchesPerTree);
   mesh.name = "FOREST_BRANCHES_NEAR";
-  mesh.castShadow = true;
+  mesh.castShadow = false;
   mesh.receiveShadow = false;
 
   const matrix = new THREE.Matrix4();
@@ -395,13 +395,13 @@ function addRoots(
   heightAt: (x: number, z: number) => number
 ): void {
   if (trees.length === 0) return;
-  const rootsPerTree = 6;
+  const rootsPerTree = 4;
   const geometry = new THREE.CylinderGeometry(0.035, 0.12, 1, 10, 3);
   const material = createBarkMaterial();
   const roots = new THREE.InstancedMesh(geometry, material, trees.length * rootsPerTree);
   roots.name = "FOREST_EXPOSED_ROOTS_NEAR";
-  roots.castShadow = true;
-  roots.receiveShadow = true;
+  roots.castShadow = false;
+  roots.receiveShadow = false;
 
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
@@ -565,7 +565,7 @@ export class TreeSystem {
     const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
     const bushes = new THREE.InstancedMesh(geometry, material, Math.ceil(samples.length / 5) * 2);
     bushes.name = "FOREST_UNDERSTORY";
-    bushes.castShadow = true;
+    bushes.castShadow = false;
     bushes.receiveShadow = false;
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
