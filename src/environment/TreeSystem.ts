@@ -543,11 +543,11 @@ export class TreeSystem {
     const coniferNearGeometry = makeConiferGeometry(28);
     const coniferFarGeometry = makeConiferGeometry(18);
 
-    addTreeInstances(this.group, trunkGeometry, barkMaterial, trunksNear, "trunk", true);
+    addTreeInstances(this.group, trunkGeometry, barkMaterial, trunksNear, "trunk", false);
     addTreeInstances(this.group, trunkGeometry, barkMaterial, trunksFar, "trunk", false);
-    addTreeInstances(this.group, broadleafNearGeometry, broadleafMaterialNear, broadleafNear, "broadleaf", true);
+    addTreeInstances(this.group, broadleafNearGeometry, broadleafMaterialNear, broadleafNear, "broadleaf", false);
     addTreeInstances(this.group, broadleafFarGeometry, broadleafMaterialFar, broadleafFar, "broadleaf", false);
-    addTreeInstances(this.group, coniferNearGeometry, coniferMaterialNear, coniferNear, "conifer", true);
+    addTreeInstances(this.group, coniferNearGeometry, coniferMaterialNear, coniferNear, "conifer", false);
     addTreeInstances(this.group, coniferFarGeometry, coniferMaterialFar, coniferFar, "conifer", false);
     addBranches(this.group, trunksNear);
     addRoots(this.group, trunksNear, heightAt);
