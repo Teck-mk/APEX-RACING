@@ -128,8 +128,10 @@ export class PrototypeWorld {
 
     const proposedX = this.position.x + Math.sin(this.heading) * this.speed * stepSeconds;
     const proposedZ = this.position.z + Math.cos(this.heading) * this.speed * stepSeconds;
-    const vehicleWidth = this.vehicle.id === "articulated-bus" ? 2.5 : 2.05;
-    const boundary = this.boundaryCollision.resolve(proposedX, proposedZ, vehicleWidth);
+    const isBus = this.vehicle.id === "articulated-bus";
+    const vehicleWidth = isBus ? 2.5 : 2.05;
+    const vehicleLength = isBus ? 10.5 : this.vehicle.id === "ferrari-308-gts" ? 4.45 : 4.8;
+    const boundary = this.boundaryCollision.resolve(proposedX, proposedZ, vehicleWidth, vehicleLength, this.heading);
 
     this.position.x = boundary.x;
     this.position.z = boundary.z;

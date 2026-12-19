@@ -52,7 +52,7 @@ export class TrackBoundaryCollision {
     }
   }
 
-  resolve(x: number, z: number, vehicleWidth: number): BoundaryResolution {
+  resolve(x: number, z: number, vehicleWidth: number, vehicleLength: number, heading: number): BoundaryResolution {
     let nearestDistanceSquared = Number.POSITIVE_INFINITY;
     let nearestX = 0;
     let nearestZ = 0;
@@ -86,7 +86,14 @@ export class TrackBoundaryCollision {
 
     const offset = (x - nearestX) * nearestSideX + (z - nearestZ) * nearestSideZ;
     const side: -1 | 0 | 1 = offset < 0 ? -1 : offset > 0 ? 1 : 0;
-    const allowedCenterOffset = Math.max(0, this.railOffset - vehicleWidth * 0.5 - 0.22);
+    const rightX = Math.cos(heading);
+    const rightZ = -Math.sin(heading);
+    const forwardX = Math.sin(heading);
+    const forwardZ = Math.cos(heading);
+    const halfExtent =
+      Math.abs(nearestSideX * rightX + nearestSideZ * rightZ) * vehicleWidth * 0.5 +
+      Math.abs(nearestSideX * forwardX + nearestSideZ * forwardZ) * vehicleLength * 0.5;
+    const allowedCenterOffset = Math.max(0, this.railOffset - halfExtent - 0.22);
 
     if (Math.abs(offset) <= allowedCenterOffset) return { x, z, collided: false, side: 0 };
 

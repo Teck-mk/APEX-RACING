@@ -17,20 +17,23 @@ The application is split into focused modules so rendering, input, world content
 - src/vehicles/VehicleCatalog.ts contains provisional vehicle profiles.
 - src/game/PrototypeWorld.ts assembles the current scene and prototype handling.
 
-## Phase 2 environment
+## Environment detail
 
-- src/environment/ProceduralMaterials.ts generates tileable asphalt, gravel and grass PBR-style surface maps at runtime.
-- src/environment/TerrainSystem.ts creates a rolling vertex-coloured terrain mesh. Terrain near the sampled circuit is blended down to the road elevation to avoid an obviously floating road.
-- src/environment/TreeSystem.ts places mixed broadleaf and conifer tree instances using a deterministic seed. Nearby tree geometry has more detail and casts shadows; distant instances use simpler geometry and do not cast realtime shadows. Instanced undergrowth adds density near the track.
-- src/environment/TracksideSystem.ts creates gravel shoulders, painted edge lines, kerbs and Armco-style rails/posts.
+- src/environment/ProceduralMaterials.ts creates 1024 × 1024 tileable asphalt, gravel and grass maps, matching relief maps, and 512 × 512 bark maps.
+- src/environment/TerrainSystem.ts creates a 256 × 256 vertex-coloured terrain mesh. A spatial bucket index accelerates track-height blending so the landscape approaches the correct height around the road without scanning every track sample for every terrain vertex.
+- src/environment/TreeSystem.ts places mixed broadleaf and conifer instances using a deterministic seed. Broadleaf canopies use smooth multi-lobe sphere geometry, conifers use multi-tier high-segment geometry, and near trees receive visible branch geometry and textured trunks.
+- Tree placement tests every candidate against the entire closed track polyline, rather than only the local sample that generated it. A safety corridor rejects vegetation too close to the road, including at hairpins and nearby track sections.
+- Tree, bush, kerb, post and bolt repetitions use InstancedMesh. Distant tree instances use lower-detail geometry and do not cast realtime shadows.
+- src/environment/TracksideSystem.ts creates gravel shoulders, painted edge lines, kerbs, smooth metal guardrail beams, cylindrical posts and bolts.
 - src/environment/TrackEnvironment.ts composes and disposes terrain, forest and trackside content.
 - src/environment/SkySystem.ts creates a procedural sky gradient.
+- src/physics/TrackBoundaryCollision.ts projects the prototype vehicle onto the closed track and clamps the oriented vehicle footprint before it can cross the guardrail line.
 
-Instancing keeps repeated trees, bushes, kerbs and rail posts to a small number of draw calls. The environment is generated procedurally and uses no third-party art assets.
+Instancing keeps repeated vegetation and trackside hardware to a small number of draw calls. The environment is generated procedurally and uses no third-party art assets.
 
 ## Current simulation status
 
-The game loop uses a fixed 1/60-second update step. Vehicle movement remains a temporary kinematic handling prototype. It is not yet a rigid-body vehicle simulation and does not use Rapier forces, wheel raycasts, suspension, tire forces or collision response. Those belong to the dedicated vehicle-physics milestone.
+The game loop uses a fixed 1/60-second update step. Vehicle movement remains a temporary kinematic handling prototype. The new guardrail response is a geometric boundary constraint that stops the prototype vehicle; it is not a full rigid-body impact simulation. Rapier forces, wheel raycasts, suspension, tire forces and physical collision response remain future vehicle-physics work.
 
 Track layouts remain small procedural prototypes, not surveyed or dimensionally accurate reproductions of real circuits. Current vehicle meshes are blockout geometry, not finished licensed vehicle models.
 
@@ -38,10 +41,10 @@ Track layouts remain small procedural prototypes, not surveyed or dimensionally 
 
 The quality selector supports AUTO, LOW, MEDIUM and HIGH.
 
-- AUTO selects a conservative profile using available hardware hints.
+- AUTO selects a device profile using available hardware hints.
 - LOW disables realtime shadows and limits pixel ratio.
-- MEDIUM enables moderate shadows and pixel ratio.
-- HIGH allows more detailed shadows and a higher pixel ratio.
+- MEDIUM allows a 1.5 pixel-ratio ceiling and 1536 shadow maps.
+- HIGH allows a 2.0 pixel-ratio ceiling and 2048 shadow maps.
 
 Settings are stored in local browser storage when available. Storage failures are non-fatal.
 

@@ -10,14 +10,15 @@
 - [x] Cached GLB asset-loading foundation
 - [x] Preserve current selectable prototype cars and tracks
 
-## Phase 2 – Procedural environment foundation
-- [x] Rolling terrain mesh with trackside height blending
-- [x] Procedural tiled asphalt, gravel and grass surface materials
-- [x] Mixed broadleaf/conifer forest with deterministic instancing
-- [x] Near/far foliage geometry detail and reduced far-tree shadows
-- [x] Instanced undergrowth
-- [x] Gravel shoulders, edge lines, kerbs and Armco-style guardrails
-- [x] Procedural sky gradient and atmospheric fog
+## Phase 2 – Environment detail and trackside safety
+- [x] Increase terrain grid from 128 to 256 divisions per side
+- [x] Increase generated surface textures to 1024 × 1024 and add textured bark maps
+- [x] Replace low-poly tree crowns with smooth multi-lobe and multi-tier geometry
+- [x] Add visible branch geometry and denser trunk detail
+- [x] Reject trees and bushes within a track-wide safety corridor
+- [x] Increase road, kerb and guardrail sampling density
+- [x] Add detailed metal posts and guardrail bolt details
+- [x] Add a vehicle-footprint-aware boundary collision constraint at guardrails
 - [ ] Browser-level visual/performance review on desktop and mobile
 - [ ] Higher-detail authored tree assets and terrain texture sets
 
@@ -32,7 +33,7 @@
 - [ ] Raycast wheel suspension
 - [ ] Tire force model and combined grip limits
 - [ ] Drivetrain, gearbox, brakes and aerodynamic loads
-- [ ] Vehicle-specific setup and validation
+- [ ] Full rigid-body collision response and vehicle-specific setup validation
 
 ## Phase 5 – Track data
 - [ ] Replace provisional track point loops with verified track data
