@@ -9,9 +9,9 @@ export interface QualityProfile {
 }
 
 const QUALITY_PROFILES: Record<Exclude<QualityLevel, "auto">, QualityProfile> = {
-  low: { pixelRatioLimit: 1, antialias: false, shadows: false, shadowMapSize: 512, toneMappingExposure: 1.08 },
-  medium: { pixelRatioLimit: 1.5, antialias: true, shadows: true, shadowMapSize: 1536, toneMappingExposure: 1.1 },
-  high: { pixelRatioLimit: 2, antialias: true, shadows: true, shadowMapSize: 2048, toneMappingExposure: 1.12 }
+  low: { pixelRatioLimit: 0.85, antialias: false, shadows: false, shadowMapSize: 256, toneMappingExposure: 1.08 },
+  medium: { pixelRatioLimit: 1, antialias: false, shadows: true, shadowMapSize: 512, toneMappingExposure: 1.1 },
+  high: { pixelRatioLimit: 1.35, antialias: true, shadows: true, shadowMapSize: 1024, toneMappingExposure: 1.12 }
 };
 
 const STORAGE_KEY = "apex-racing.settings.v1";
@@ -20,7 +20,7 @@ function detectQuality(): Exclude<QualityLevel, "auto"> {
   const nav = navigator as Navigator & { deviceMemory?: number };
   const cores = nav.hardwareConcurrency ?? 4;
   const memory = nav.deviceMemory ?? 4;
-  return cores <= 4 || memory <= 4 ? "medium" : "high";
+  return cores >= 8 && memory >= 12 ? "high" : "medium";
 }
 
 function isQualityLevel(value: unknown): value is QualityLevel {
