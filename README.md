@@ -12,16 +12,16 @@ A browser-based 3D motorsport project built with TypeScript, Three.js and Vite. 
 
 ## Phase 2 – Environment detail and trackside safety
 
-- 256 × 256 terrain grid (65,536 vertices) with rolling height variation and trackside height blending.
-- 1024 × 1024 generated asphalt, grass and gravel color/relief maps; 512 × 512 bark maps for tree trunks.
+- 384 × 384 terrain grid (148,225 vertices) with rolling height variation and trackside height blending.
+- 1024 × 1024 generated asphalt, grass and gravel color/relief maps; asphalt and gravel also receive procedurally derived tangent-space normal maps; 512 × 512 bark maps for tree trunks.
 - Mixed broadleaf and conifer forest built from instanced, high-resolution smooth geometry with near/far detail levels.
 - Branch geometry, textured trunks, instanced understory and deterministic placement.
 - Tree and bush candidates are checked against every segment of the closed track; instances inside the safety corridor are rejected, including near hairpins and nearby track sections.
-- Detailed shoulders, painted edge lines, red/white kerbs, smooth metal guardrail rails, cylindrical posts and instanced bolt details.
+- Detailed shoulders, painted edge lines, beveled red/white kerbs, smooth metal guardrail rails sampled at 1,600 intervals, cylindrical posts and instanced bolt details. Road and environment curves are sampled at 1,600 intervals for denser geometry.
 - A track-boundary collision resolver prevents the current prototype vehicle footprint from crossing the visible guardrail line. It accounts for vehicle width, length and heading and stops the prototype vehicle on impact.
 - Procedural sky gradient, atmospheric fog and quality-aware directional shadows.
 
-The environment is a procedural visual test scene. The current circuit layouts are still small provisional shapes, not surveyed or dimensionally accurate reproductions of real circuits.
+The environment is a procedural visual test scene. Asphalt micro-aggregate variation and fine surface relief are generated procedurally; terrain vertex-colour variation now includes a finer spatial layer. The current circuit layouts are still small provisional shapes, not surveyed or dimensionally accurate reproductions of real circuits.
 
 ## Run locally
 
