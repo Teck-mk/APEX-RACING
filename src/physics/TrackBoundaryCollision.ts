@@ -61,6 +61,9 @@ export class TrackBoundaryCollision {
     vehicleLength: number,
     heading: number
   ): BoundaryResolution {
+    const startResolution = this.resolve(startX, startZ, vehicleWidth, vehicleLength, heading);
+    if (startResolution.collided) return startResolution;
+
     const distance = Math.hypot(endX - startX, endZ - startZ);
     const steps = Math.max(1, Math.min(32, Math.ceil(distance / 0.4)));
     let safeX = startX;

@@ -58,3 +58,11 @@ Settings are stored in local browser storage when available. Storage failures ar
 ## Deployment
 
 The static client is built by Vite and deployed to GitHub Pages through the deployment workflow. A multiplayer server cannot run on GitHub Pages and will be deployed independently in a later milestone.
+
+
+### Road width and swept boundary checks
+
+- TrackCatalog.ts widens prototype road surfaces to 17–21 m; shoulders, kerbs, guardrails and vegetation clearances derive their lateral placement from `track.width`.
+- TrackBoundaryCollision.ts uses 1,600 centreline segments and checks vehicle movement in <=0.4 m substeps. The oriented vehicle footprint is included in the guardrail envelope, with a conservative 0.42 m safety margin.
+- TrackSurfaceDetailSystem.ts keeps repair patches and rubber overlays nearly flush with the road mesh to avoid visible raised patches.
+- This is still a geometric movement constraint; it is not a Rapier rigid-body impact solver.

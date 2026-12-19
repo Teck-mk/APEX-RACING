@@ -63,3 +63,8 @@ The GLB asset loader is ready for future vehicle and environment assets. The env
 ## Deployment
 
 The static browser client is built by Vite and deployed to GitHub Pages through GitHub Actions. A real-time multiplayer server cannot run on GitHub Pages and will require separate hosting in a later milestone.
+
+
+### Track width and barrier safety
+
+All prototype circuits now use 17–21 m road widths. Road-surface repair details are nearly flush with the asphalt. Vehicle movement is checked along a swept path in short substeps, stopping at the last verified safe position before the guardrail envelope. This remains a geometric prototype boundary, not a rigid-body crash simulation.
