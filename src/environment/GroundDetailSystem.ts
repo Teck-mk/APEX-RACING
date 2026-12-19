@@ -268,7 +268,7 @@ export class GroundDetailSystem {
     const leaves = new THREE.InstancedMesh(geometry, material, capacity);
     leaves.name = "FOREST_FLOOR_LEAF_LITTER";
     leaves.castShadow = false;
-    leaves.receiveShadow = true;
+    leaves.receiveShadow = false;
 
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
