@@ -18,7 +18,7 @@ A browser-based 3D motorsport project built with TypeScript, Three.js and Vite. 
 - Branch geometry, textured trunks, near-tree exposed roots, instanced leaf clusters, and deterministic placement.
 - A dedicated instanced forest-floor layer adds varied grass tufts, irregular low-poly stones, and individually rotated leaf litter. All candidates are rejected against the full closed track polyline with a clearance beyond the current guardrail offset.
 - Tree and bush candidates are checked against every segment of the closed track; instances inside the safety corridor are rejected, including near hairpins and nearby track sections.
-- Detailed shoulders, painted edge lines, beveled red/white kerbs, smooth metal guardrail rails sampled at 1,600 intervals, cylindrical posts and instanced bolt details. Road and environment curves are sampled at 1,600 intervals for denser geometry.
+- Detailed shoulders, painted edge lines, beveled red/white kerbs, corrugated W-profile metal guardrails sampled at 1,600 intervals, taller aligned support posts and instanced bolt details. Road and environment curves are sampled at 1,600 intervals for denser geometry.
 - A track-surface detail layer adds paired tyre-rubber trails with curvature-sensitive wear variation and instanced, bevelled asphalt repair patches.
 - A procedural start/finish gantry includes structural bracing, base plates, signal modules, a two-sided APEX panel and a checkered start line. Three APEX sector information boards are placed outside the guardrail line.
 - A track-boundary collision resolver prevents the current prototype vehicle footprint from crossing the visible guardrail line. It accounts for vehicle width, length and heading and stops the prototype vehicle on impact.
