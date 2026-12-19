@@ -24,7 +24,7 @@ export class TracksideSystem {
     material: THREE.Material,
     name: string
   ): void {
-    const samples = 640;
+    const samples = 960;
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
@@ -60,19 +60,21 @@ export class TracksideSystem {
   }
 
   private addShoulders(track: TrackDefinition, curve: THREE.CatmullRomCurve3): void {
-    const shoulderMaterial = createSurfaceMaterial("gravel");
-    this.addRibbon(curve, 1, track.width * 0.5 + 0.35, 3.2, shoulderMaterial, "GRAVEL_SHOULDER_LEFT");
-    this.addRibbon(curve, -1, track.width * 0.5 + 0.35, 3.2, shoulderMaterial.clone(), "GRAVEL_SHOULDER_RIGHT");
+    const left = createSurfaceMaterial("gravel");
+    const right = left.clone();
+    this.addRibbon(curve, 1, track.width * 0.5 + 0.35, 3.2, left, "GRAVEL_SHOULDER_LEFT");
+    this.addRibbon(curve, -1, track.width * 0.5 + 0.35, 3.2, right, "GRAVEL_SHOULDER_RIGHT");
   }
 
   private addEdgeLines(track: TrackDefinition, curve: THREE.CatmullRomCurve3): void {
-    const lineMaterial = new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.7, metalness: 0.02 });
-    this.addRibbon(curve, 1, track.width * 0.5 - 0.2, 0.18, lineMaterial, "WHITE_EDGE_LINE_LEFT");
-    this.addRibbon(curve, -1, track.width * 0.5 - 0.2, 0.18, lineMaterial.clone(), "WHITE_EDGE_LINE_RIGHT");
+    const left = new THREE.MeshStandardMaterial({ color: 0xe4e3db, roughness: 0.72 });
+    const right = left.clone();
+    this.addRibbon(curve, 1, track.width * 0.5 - 0.18, 0.18, left, "WHITE_EDGE_LINE_LEFT");
+    this.addRibbon(curve, -1, track.width * 0.5 - 0.18, 0.18, right, "WHITE_EDGE_LINE_RIGHT");
   }
 
   private addCurbs(track: TrackDefinition, curve: THREE.CatmullRomCurve3): void {
-    const samples = 640;
+    const samples = 960;
     const step = 3;
     const count = Math.ceil(samples / step) * 2;
     const geometry = new THREE.BoxGeometry(1.3, 0.16, 0.72);
@@ -110,16 +112,17 @@ export class TracksideSystem {
   }
 
   private addGuardrails(track: TrackDefinition, curve: THREE.CatmullRomCurve3): void {
-    const railMaterial = new THREE.MeshStandardMaterial({ color: 0x90999b, roughness: 0.34, metalness: 0.72 });
-    const postMaterial = new THREE.MeshStandardMaterial({ color: 0x788184, roughness: 0.42, metalness: 0.62 });
+    const railMaterial = new THREE.MeshStandardMaterial({ color: 0x9ca5a7, roughness: 0.3, metalness: 0.78 });
+    const postMaterial = new THREE.MeshStandardMaterial({ color: 0x788184, roughness: 0.4, metalness: 0.68 });
+    const boltMaterial = new THREE.MeshStandardMaterial({ color: 0xd0d5d5, roughness: 0.26, metalness: 0.88 });
     const railOffset = track.width * 0.5 + 4.6;
-    const railSamples: number[] = [];
+    const railSamples = 1200;
 
     for (const sign of [-1, 1]) {
       for (const height of [0.78, 1.48]) {
         const points: THREE.Vector3[] = [];
-        for (let i = 0; i <= 640; i++) {
-          const progress = i / 640;
+        for (let i = 0; i <= railSamples; i++) {
+          const progress = i / railSamples;
           const point = curve.getPointAt(progress);
           const tangent = curve.getTangentAt(progress);
           const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
@@ -128,7 +131,7 @@ export class TracksideSystem {
           points.push(point);
         }
         const rail = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true, "catmullrom", 0.15), 640, 0.075, 7, true),
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true, "catmullrom", 0.15), railSamples, 0.078, 12, true),
           railMaterial.clone()
         );
         rail.name = "ARMCO_GUARDRAIL";
@@ -138,18 +141,18 @@ export class TracksideSystem {
       }
     }
 
-    const postStep = 12;
-    const postCount = Math.ceil(640 / postStep) * 2;
-    const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.9, 0.12), postMaterial, postCount);
+    const postStep = 8;
+    const postCount = Math.ceil(railSamples / postStep) * 2;
+    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.095, 1.08, 14, 3), postMaterial, postCount);
     posts.name = "GUARDRAIL_POSTS";
     let index = 0;
-    for (let i = 0; i < 640; i += postStep) {
-      const point = curve.getPointAt(i / 640);
-      const tangent = curve.getTangentAt(i / 640);
+    for (let i = 0; i < railSamples; i += postStep) {
+      const point = curve.getPointAt(i / railSamples);
+      const tangent = curve.getTangentAt(i / railSamples);
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
       for (const sign of [-1, 1]) {
         const position = point.clone().addScaledVector(normal, sign * railOffset);
-        position.y += 0.43;
+        position.y += 0.49;
         this.matrix.compose(position, this.quaternion.identity(), new THREE.Vector3(1, 1, 1));
         posts.setMatrixAt(index++, this.matrix);
       }
@@ -159,5 +162,28 @@ export class TracksideSystem {
     posts.computeBoundingSphere();
     posts.castShadow = true;
     this.group.add(posts);
+
+    const boltStep = 12;
+    const boltCount = Math.ceil(railSamples / boltStep) * 4;
+    const bolts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.047, 10, 8), boltMaterial, boltCount);
+    bolts.name = "GUARDRAIL_BOLTS";
+    index = 0;
+    for (let i = 0; i < railSamples; i += boltStep) {
+      const point = curve.getPointAt(i / railSamples);
+      const tangent = curve.getTangentAt(i / railSamples);
+      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+      for (const sign of [-1, 1]) {
+        for (const height of [0.78, 1.48]) {
+          const position = point.clone().addScaledVector(normal, sign * (railOffset - 0.07));
+          position.y += height;
+          this.matrix.compose(position, this.quaternion.identity(), new THREE.Vector3(1, 1, 0.55));
+          bolts.setMatrixAt(index++, this.matrix);
+        }
+      }
+    }
+    bolts.count = index;
+    bolts.instanceMatrix.needsUpdate = true;
+    bolts.computeBoundingSphere();
+    this.group.add(bolts);
   }
 }

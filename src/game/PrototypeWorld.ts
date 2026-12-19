@@ -7,6 +7,7 @@ import type { QualityProfile } from "../core/Settings";
 import { createSurfaceMaterial } from "../environment/ProceduralMaterials";
 import { TrackEnvironment } from "../environment/TrackEnvironment";
 import { SkySystem } from "../environment/SkySystem";
+import { TrackBoundaryCollision } from "../physics/TrackBoundaryCollision";
 
 export interface VehicleReadout {
   speedKmh: number;
@@ -31,6 +32,7 @@ export class PrototypeWorld {
   private gear = 1;
   private sunLight!: THREE.DirectionalLight;
   private environment: TrackEnvironment | null = null;
+  private boundaryCollision = new TrackBoundaryCollision(this.track);
   private readonly sky = new SkySystem();
 
   constructor() {
@@ -72,6 +74,7 @@ export class PrototypeWorld {
 
   setTrack(index: number): void {
     this.track = getTrack(index);
+    this.boundaryCollision = new TrackBoundaryCollision(this.track);
     this.buildTrack();
     this.rebuildEnvironment();
     this.reset();
@@ -123,8 +126,18 @@ export class PrototypeWorld {
     const yawRate = this.speed / Math.max(1.4, this.vehicle.wheelbase) * Math.tan(steeringAngle);
     this.heading += yawRate * stepSeconds * (handbrake ? 1.45 : 1);
 
-    this.position.x += Math.sin(this.heading) * this.speed * stepSeconds;
-    this.position.z += Math.cos(this.heading) * this.speed * stepSeconds;
+    const proposedX = this.position.x + Math.sin(this.heading) * this.speed * stepSeconds;
+    const proposedZ = this.position.z + Math.cos(this.heading) * this.speed * stepSeconds;
+    const vehicleWidth = this.vehicle.id === "articulated-bus" ? 2.5 : 2.05;
+    const boundary = this.boundaryCollision.resolve(proposedX, proposedZ, vehicleWidth);
+
+    this.position.x = boundary.x;
+    this.position.z = boundary.z;
+    if (boundary.collided) {
+      // The visible Armco rails now have a matching collision boundary in this prototype.
+      this.speed = 0;
+    }
+
     this.vehicleGroup.position.set(this.position.x, 0.1, this.position.z);
     this.vehicleGroup.rotation.y = this.heading;
 
@@ -188,7 +201,7 @@ export class PrototypeWorld {
     this.roadGroup.clear();
 
     const curve = this.createTrackCurve();
-    const samples = 640;
+    const samples = 960;
     const vertices: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];

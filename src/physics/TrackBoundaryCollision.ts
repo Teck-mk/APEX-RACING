@@ -1,0 +1,101 @@
+import * as THREE from "three";
+import type { TrackDefinition } from "../tracks/TrackCatalog";
+
+type BoundarySegment = {
+  ax: number;
+  az: number;
+  abx: number;
+  abz: number;
+  lengthSquared: number;
+  tangentX: number;
+  tangentZ: number;
+};
+
+export interface BoundaryResolution {
+  x: number;
+  z: number;
+  collided: boolean;
+  side: -1 | 0 | 1;
+}
+
+export class TrackBoundaryCollision {
+  private readonly segments: BoundarySegment[] = [];
+  private readonly railOffset: number;
+
+  constructor(track: TrackDefinition, sampleCount = 960) {
+    this.railOffset = track.width * 0.5 + 4.6;
+    const curve = new THREE.CatmullRomCurve3(
+      track.points.map((point) => new THREE.Vector3(...point)),
+      true,
+      "catmullrom",
+      0.25
+    );
+
+    const points = Array.from({ length: sampleCount }, (_, index) => curve.getPointAt(index / sampleCount));
+    for (let index = 0; index < sampleCount; index++) {
+      const a = points[index];
+      const b = points[(index + 1) % sampleCount];
+      const abx = b.x - a.x;
+      const abz = b.z - a.z;
+      const lengthSquared = abx * abx + abz * abz;
+      if (lengthSquared < 1e-8) continue;
+      const inverseLength = 1 / Math.sqrt(lengthSquared);
+      this.segments.push({
+        ax: a.x,
+        az: a.z,
+        abx,
+        abz,
+        lengthSquared,
+        tangentX: abx * inverseLength,
+        tangentZ: abz * inverseLength
+      });
+    }
+  }
+
+  resolve(x: number, z: number, vehicleWidth: number): BoundaryResolution {
+    let nearestDistanceSquared = Number.POSITIVE_INFINITY;
+    let nearestX = 0;
+    let nearestZ = 0;
+    let nearestSideX = 0;
+    let nearestSideZ = 0;
+
+    for (const segment of this.segments) {
+      const relativeX = x - segment.ax;
+      const relativeZ = z - segment.az;
+      const t = THREE.MathUtils.clamp(
+        (relativeX * segment.abx + relativeZ * segment.abz) / segment.lengthSquared,
+        0,
+        1
+      );
+      const closestX = segment.ax + segment.abx * t;
+      const closestZ = segment.az + segment.abz * t;
+      const dx = x - closestX;
+      const dz = z - closestZ;
+      const distanceSquared = dx * dx + dz * dz;
+
+      if (distanceSquared < nearestDistanceSquared) {
+        nearestDistanceSquared = distanceSquared;
+        nearestX = closestX;
+        nearestZ = closestZ;
+        nearestSideX = -segment.tangentZ;
+        nearestSideZ = segment.tangentX;
+      }
+    }
+
+    if (!Number.isFinite(nearestDistanceSquared)) return { x, z, collided: false, side: 0 };
+
+    const offset = (x - nearestX) * nearestSideX + (z - nearestZ) * nearestSideZ;
+    const side: -1 | 0 | 1 = offset < 0 ? -1 : offset > 0 ? 1 : 0;
+    const allowedCenterOffset = Math.max(0, this.railOffset - vehicleWidth * 0.5 - 0.22);
+
+    if (Math.abs(offset) <= allowedCenterOffset) return { x, z, collided: false, side: 0 };
+
+    const correctedOffset = allowedCenterOffset * side;
+    return {
+      x: nearestX + nearestSideX * correctedOffset,
+      z: nearestZ + nearestSideZ * correctedOffset,
+      collided: true,
+      side
+    };
+  }
+}

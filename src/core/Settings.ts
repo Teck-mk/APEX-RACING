@@ -10,8 +10,8 @@ export interface QualityProfile {
 
 const QUALITY_PROFILES: Record<Exclude<QualityLevel, "auto">, QualityProfile> = {
   low: { pixelRatioLimit: 1, antialias: false, shadows: false, shadowMapSize: 512, toneMappingExposure: 1.08 },
-  medium: { pixelRatioLimit: 1.35, antialias: true, shadows: true, shadowMapSize: 1024, toneMappingExposure: 1.1 },
-  high: { pixelRatioLimit: 1.75, antialias: true, shadows: true, shadowMapSize: 2048, toneMappingExposure: 1.12 }
+  medium: { pixelRatioLimit: 1.5, antialias: true, shadows: true, shadowMapSize: 1536, toneMappingExposure: 1.1 },
+  high: { pixelRatioLimit: 2, antialias: true, shadows: true, shadowMapSize: 2048, toneMappingExposure: 1.12 }
 };
 
 const STORAGE_KEY = "apex-racing.settings.v1";

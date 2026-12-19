@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { TrackSample } from "./TerrainSystem";
+import { createBarkMaterial } from "./ProceduralMaterials";
 
 type TreeInstance = {
   x: number;
@@ -22,18 +23,60 @@ function makeRandom(seed: number): () => number {
   };
 }
 
-function makeBroadleafGeometry(detail: number): THREE.BufferGeometry {
+function isClearOfRoad(x: number, z: number, samples: TrackSample[], minimumDistance: number): boolean {
+  const minimumDistanceSquared = minimumDistance * minimumDistance;
+  let nearestDistanceSquared = Number.POSITIVE_INFINITY;
+
+  for (let i = 0; i < samples.length - 1; i++) {
+    const a = samples[i].point;
+    const b = samples[i + 1].point;
+    const abX = b.x - a.x;
+    const abZ = b.z - a.z;
+    const lengthSquared = abX * abX + abZ * abZ;
+    const t = lengthSquared > 1e-8
+      ? THREE.MathUtils.clamp(((x - a.x) * abX + (z - a.z) * abZ) / lengthSquared, 0, 1)
+      : 0;
+    const closestX = a.x + abX * t;
+    const closestZ = a.z + abZ * t;
+    const dx = x - closestX;
+    const dz = z - closestZ;
+    const distanceSquared = dx * dx + dz * dz;
+
+    if (distanceSquared < minimumDistanceSquared) return false;
+    if (distanceSquared < nearestDistanceSquared) nearestDistanceSquared = distanceSquared;
+  }
+
+  return nearestDistanceSquared >= minimumDistanceSquared;
+}
+
+function makeBroadleafGeometry(segments: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const lobes = [
     { x: 0, y: 0, z: 0, sx: 1.0, sy: 0.78, sz: 1.0 },
-    { x: -0.68, y: -0.06, z: 0.12, sx: 0.67, sy: 0.68, sz: 0.72 },
-    { x: 0.66, y: 0.02, z: -0.18, sx: 0.72, sy: 0.72, sz: 0.69 },
-    { x: 0.1, y: 0.38, z: 0.54, sx: 0.7, sy: 0.65, sz: 0.7 },
-    { x: -0.12, y: -0.22, z: -0.59, sx: 0.73, sy: 0.65, sz: 0.67 }
+    { x: -0.62, y: -0.05, z: 0.12, sx: 0.66, sy: 0.7, sz: 0.74 },
+    { x: 0.64, y: 0.02, z: -0.16, sx: 0.72, sy: 0.71, sz: 0.7 },
+    { x: 0.08, y: 0.36, z: 0.52, sx: 0.69, sy: 0.65, sz: 0.7 },
+    { x: -0.1, y: -0.2, z: -0.58, sx: 0.72, sy: 0.66, sz: 0.68 },
+    { x: 0.43, y: -0.24, z: 0.5, sx: 0.56, sy: 0.58, sz: 0.57 }
   ];
 
-  for (const lobe of lobes) {
-    const geometry = new THREE.IcosahedronGeometry(1, detail);
+  for (let lobeIndex = 0; lobeIndex < lobes.length; lobeIndex++) {
+    const lobe = lobes[lobeIndex];
+    const geometry = new THREE.SphereGeometry(1, segments, Math.max(10, Math.floor(segments * 0.66)));
+    const positions = geometry.getAttribute("position");
+
+    for (let vertex = 0; vertex < positions.count; vertex++) {
+      const px = positions.getX(vertex);
+      const py = positions.getY(vertex);
+      const pz = positions.getZ(vertex);
+      const ripple =
+        1 +
+        0.035 * Math.sin(px * 8.7 + lobeIndex * 1.7) * Math.cos(pz * 7.2 - py * 3.8) +
+        0.018 * Math.sin((px + py + pz) * 17.0 + lobeIndex);
+      positions.setXYZ(vertex, px * ripple, py * ripple, pz * ripple);
+    }
+
+    geometry.computeVertexNormals();
     const matrix = new THREE.Matrix4().compose(
       new THREE.Vector3(lobe.x, lobe.y, lobe.z),
       new THREE.Quaternion(),
@@ -45,7 +88,7 @@ function makeBroadleafGeometry(detail: number): THREE.BufferGeometry {
 
   const merged = mergeGeometries(parts, false);
   parts.forEach((geometry) => geometry.dispose());
-  if (!merged) throw new Error("Unable to create broadleaf canopy geometry.");
+  if (!merged) throw new Error("Unable to create detailed broadleaf canopy geometry.");
   merged.computeVertexNormals();
   return merged;
 }
@@ -53,26 +96,28 @@ function makeBroadleafGeometry(detail: number): THREE.BufferGeometry {
 function makeConiferGeometry(radialSegments: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const tiers = [
-    { radius: 1.0, height: 0.61, center: 0.30 },
-    { radius: 0.79, height: 0.59, center: 0.55 },
-    { radius: 0.57, height: 0.49, center: 0.79 }
+    { radius: 1.0, height: 0.68, center: 0.27 },
+    { radius: 0.86, height: 0.68, center: 0.46 },
+    { radius: 0.7, height: 0.62, center: 0.65 },
+    { radius: 0.52, height: 0.56, center: 0.82 },
+    { radius: 0.34, height: 0.46, center: 0.96 }
   ];
 
   for (const tier of tiers) {
-    const geometry = new THREE.ConeGeometry(tier.radius, tier.height, radialSegments, 2);
+    const geometry = new THREE.ConeGeometry(tier.radius, tier.height, radialSegments, 5);
     geometry.translate(0, tier.center, 0);
     parts.push(geometry);
   }
 
   const merged = mergeGeometries(parts, false);
   parts.forEach((geometry) => geometry.dispose());
-  if (!merged) throw new Error("Unable to create conifer canopy geometry.");
+  if (!merged) throw new Error("Unable to create detailed conifer canopy geometry.");
   merged.computeVertexNormals();
   return merged;
 }
 
 function makeTrunkGeometry(): THREE.BufferGeometry {
-  return new THREE.CylinderGeometry(0.15, 0.34, 1, 8, 2);
+  return new THREE.CylinderGeometry(0.15, 0.34, 1, 16, 8);
 }
 
 function addTreeInstances(
@@ -94,8 +139,8 @@ function addTreeInstances(
   const quaternion = new THREE.Quaternion();
   const position = new THREE.Vector3();
   const scale = new THREE.Vector3();
+  const trunkTint = new THREE.Color(0.96, 0.91, 0.82);
 
-  const trunkTint = new THREE.Color(0.88, 0.82, 0.72);
   trees.forEach((tree, index) => {
     quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), tree.yaw);
 
@@ -121,33 +166,88 @@ function addTreeInstances(
   group.add(mesh);
 }
 
+function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
+  if (trees.length === 0) return;
+  const branchesPerTree = 4;
+  const geometry = new THREE.CylinderGeometry(0.045, 0.105, 1, 10, 3);
+  const material = createBarkMaterial();
+  const mesh = new THREE.InstancedMesh(geometry, material, trees.length * branchesPerTree);
+  mesh.name = "FOREST_BRANCHES_NEAR";
+  mesh.castShadow = true;
+  mesh.receiveShadow = false;
+
+  const matrix = new THREE.Matrix4();
+  const quaternion = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const position = new THREE.Vector3();
+  const scale = new THREE.Vector3(1, 1, 1);
+  let instance = 0;
+
+  for (const tree of trees) {
+    for (let branch = 0; branch < branchesPerTree; branch++) {
+      const angle = tree.yaw + branch * Math.PI * 0.5 + 0.32;
+      const startY = tree.groundY + tree.trunkHeight * (0.54 + branch * 0.075);
+      const length = tree.crownWidth * (0.78 + (branch % 2) * 0.18);
+      const direction = new THREE.Vector3(Math.cos(angle) * 0.78, 0.45 + (branch % 2) * 0.08, Math.sin(angle) * 0.78).normalize();
+      const start = new THREE.Vector3(tree.x, startY, tree.z);
+      const end = start.clone().addScaledVector(direction, length);
+      position.copy(start).add(end).multiplyScalar(0.5);
+      quaternion.setFromUnitVectors(up, direction);
+      scale.y = length;
+      matrix.compose(position, quaternion, scale);
+      mesh.setMatrixAt(instance++, matrix);
+    }
+  }
+
+  mesh.count = instance;
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  group.add(mesh);
+}
+
 export class TreeSystem {
   readonly group = new THREE.Group();
 
-  constructor(samples: TrackSample[], heightAt: (x: number, z: number) => number) {
+  constructor(
+    samples: TrackSample[],
+    trackWidth: number,
+    heightAt: (x: number, z: number) => number
+  ) {
     this.group.name = "APEX_FOREST";
-    this.build(samples, heightAt);
+    this.build(samples, trackWidth, heightAt);
   }
 
   dispose(): void {
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
+    const textures = new Set<THREE.Texture>();
     this.group.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       geometries.add(mesh.geometry);
       const entries = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      entries.forEach((material) => materials.add(material));
+      entries.forEach((material) => {
+        materials.add(material);
+        for (const value of Object.values(material)) {
+          if (value instanceof THREE.Texture) textures.add(value);
+        }
+      });
       if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
     });
     geometries.forEach((geometry) => geometry.dispose());
+    textures.forEach((texture) => texture.dispose());
     materials.forEach((material) => material.dispose());
     this.group.clear();
   }
 
-  private build(samples: TrackSample[], heightAt: (x: number, z: number) => number): void {
+  private build(
+    samples: TrackSample[],
+    trackWidth: number,
+    heightAt: (x: number, z: number) => number
+  ): void {
     const random = makeRandom(0x41504558);
     const rows = [24, 38, 54, 72, 94, 120, 151, 185, 220];
+    const roadClearance = trackWidth * 0.5 + 7.5;
     const broadleafNear: TreeInstance[] = [];
     const broadleafFar: TreeInstance[] = [];
     const coniferNear: TreeInstance[] = [];
@@ -163,13 +263,19 @@ export class TreeSystem {
         for (const rowDistance of rows) {
           const along = (random() - 0.5) * 4.4;
           const across = (random() - 0.5) * 5.2;
-          const x = sample.point.x + sample.tangent.x * along + side.x * sign * (rowDistance + across);
-          const z = sample.point.z + sample.tangent.z * along + side.z * sign * (rowDistance + across);
+          const offset = rowDistance + across;
+          const x = sample.point.x + sample.tangent.x * along + side.x * sign * offset;
+          const z = sample.point.z + sample.tangent.z * along + side.z * sign * offset;
+
+          // Reject any candidate that is too close to any part of the full closed circuit.
+          // This also handles hairpins and nearby/self-crossing sections.
+          if (!isClearOfRoad(x, z, samples, roadClearance)) continue;
+
           const groundY = heightAt(x, z);
-          const distance = rowDistance + across;
-          const trunkHeight = 5.8 + random() * 8.2;
-          const crownWidth = 2.4 + random() * 1.35;
-          const crownHeight = 2.1 + random() * 1.55;
+          const distance = offset;
+          const trunkHeight = 7.0 + random() * 8.2;
+          const crownWidth = 2.45 + random() * 1.55;
+          const crownHeight = 2.6 + random() * 1.75;
           const yaw = random() * Math.PI * 2;
           const isBroadleaf = random() > 0.43;
           const palette = isBroadleaf
@@ -190,38 +296,37 @@ export class TreeSystem {
       }
     }
 
-    const trunkMaterialNear = new THREE.MeshStandardMaterial({ color: 0x887052, roughness: 1 });
-    const trunkMaterialFar = new THREE.MeshStandardMaterial({ color: 0x80694c, roughness: 1 });
-    const broadleafMaterialNear = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 });
+    const barkMaterial = createBarkMaterial();
+    const broadleafMaterialNear = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
     const broadleafMaterialFar = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
-    const coniferMaterialNear = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.98, flatShading: true });
-    const coniferMaterialFar = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+    const coniferMaterialNear = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 });
+    const coniferMaterialFar = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
 
     const trunkGeometry = makeTrunkGeometry();
-    const broadleafNearGeometry = makeBroadleafGeometry(1);
-    const broadleafFarGeometry = makeBroadleafGeometry(0);
-    const coniferNearGeometry = makeConiferGeometry(10);
-    const coniferFarGeometry = makeConiferGeometry(7);
+    const broadleafNearGeometry = makeBroadleafGeometry(24);
+    const broadleafFarGeometry = makeBroadleafGeometry(14);
+    const coniferNearGeometry = makeConiferGeometry(28);
+    const coniferFarGeometry = makeConiferGeometry(18);
 
-    addTreeInstances(this.group, trunkGeometry, trunkMaterialNear, trunksNear, "trunk", true);
-    addTreeInstances(this.group, trunkGeometry, trunkMaterialFar, trunksFar, "trunk", false);
+    addTreeInstances(this.group, trunkGeometry, barkMaterial, trunksNear, "trunk", true);
+    addTreeInstances(this.group, trunkGeometry, barkMaterial, trunksFar, "trunk", false);
     addTreeInstances(this.group, broadleafNearGeometry, broadleafMaterialNear, broadleafNear, "broadleaf", true);
     addTreeInstances(this.group, broadleafFarGeometry, broadleafMaterialFar, broadleafFar, "broadleaf", false);
     addTreeInstances(this.group, coniferNearGeometry, coniferMaterialNear, coniferNear, "conifer", true);
     addTreeInstances(this.group, coniferFarGeometry, coniferMaterialFar, coniferFar, "conifer", false);
-
-    this.addUnderstory(samples, heightAt, random);
+    addBranches(this.group, trunksNear);
+    this.addUnderstory(samples, trackWidth, heightAt, random);
   }
 
   private addUnderstory(
     samples: TrackSample[],
+    trackWidth: number,
     heightAt: (x: number, z: number) => number,
     random: () => number
   ): void {
-    const count = Math.floor(samples.length / 5) * 4;
-    const geometry = new THREE.DodecahedronGeometry(1, 1);
-    const material = new THREE.MeshStandardMaterial({ color: 0x536d43, roughness: 1, flatShading: true });
-    const bushes = new THREE.InstancedMesh(geometry, material, count);
+    const geometry = new THREE.SphereGeometry(1, 16, 12);
+    const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+    const bushes = new THREE.InstancedMesh(geometry, material, Math.ceil(samples.length / 5) * 2);
     bushes.name = "FOREST_UNDERSTORY";
     bushes.castShadow = true;
     bushes.receiveShadow = false;
@@ -229,8 +334,9 @@ export class TreeSystem {
     const position = new THREE.Vector3();
     const scale = new THREE.Vector3();
     const quaternion = new THREE.Quaternion();
-
+    const minimumClearance = trackWidth * 0.5 + 2.0;
     let instance = 0;
+
     for (let index = 0; index < samples.length; index += 5) {
       const sample = samples[index];
       const side = new THREE.Vector3(-sample.tangent.z, 0, sample.tangent.x).normalize();
@@ -239,10 +345,12 @@ export class TreeSystem {
         const along = (random() - 0.5) * 3;
         const x = sample.point.x + sample.tangent.x * along + side.x * sign * distance;
         const z = sample.point.z + sample.tangent.z * along + side.z * sign * distance;
+        if (!isClearOfRoad(x, z, samples, minimumClearance)) continue;
+
         const y = heightAt(x, z);
-        position.set(x, y + 0.45, z);
+        position.set(x, y + 0.42, z);
         quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), random() * Math.PI * 2);
-        scale.set(0.65 + random() * 0.85, 0.45 + random() * 0.6, 0.65 + random() * 0.85);
+        scale.set(0.75 + random() * 0.9, 0.42 + random() * 0.48, 0.72 + random() * 0.9);
         matrix.compose(position, quaternion, scale);
         bushes.setMatrixAt(instance, matrix);
         const color = new THREE.Color([0x3f5d37, 0x597544, 0x6c804b][Math.floor(random() * 3)]);

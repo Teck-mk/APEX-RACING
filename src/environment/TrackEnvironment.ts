@@ -21,7 +21,7 @@ export class TrackEnvironment {
     );
 
     const samples: TrackSample[] = [];
-    const sampleCount = 640;
+    const sampleCount = 960;
     for (let i = 0; i <= sampleCount; i++) {
       const progress = i / sampleCount;
       samples.push({
@@ -32,7 +32,7 @@ export class TrackEnvironment {
 
     this.terrain = new TerrainSystem(samples);
     this.trackside = new TracksideSystem(track, curve);
-    this.forest = new TreeSystem(samples, (x, z) => this.terrain.heightAt(x, z));
+    this.forest = new TreeSystem(samples, track.width, (x, z) => this.terrain.heightAt(x, z));
 
     this.group.add(this.terrain.mesh, this.trackside.group, this.forest.group);
   }
