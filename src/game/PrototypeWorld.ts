@@ -203,7 +203,7 @@ export class PrototypeWorld {
     this.roadGroup.clear();
 
     const curve = this.createTrackCurve();
-    const samples = 960;
+    const samples = 1600;
     const vertices: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];

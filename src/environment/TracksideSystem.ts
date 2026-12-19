@@ -84,8 +84,6 @@ export class TracksideSystem {
     curbs.name = "RED_WHITE_CURBS_BEVELED_DETAIL";
     curbs.castShadow = true;
     curbs.receiveShadow = true;
-    curbs.castShadow = true;
-    curbs.receiveShadow = true;
     const white = new THREE.Color(0xe4e1d8);
     const red = new THREE.Color(0xa92e2b);
     let instance = 0;
@@ -119,7 +117,7 @@ export class TracksideSystem {
     const postMaterial = new THREE.MeshStandardMaterial({ color: 0x788184, roughness: 0.4, metalness: 0.68 });
     const boltMaterial = new THREE.MeshStandardMaterial({ color: 0xd0d5d5, roughness: 0.26, metalness: 0.88 });
     const railOffset = track.width * 0.5 + 4.6;
-    const railSamples = 1200;
+    const railSamples = 1600;
 
     for (const sign of [-1, 1]) {
       for (const height of [0.78, 1.48]) {

@@ -21,7 +21,7 @@ export class TrackEnvironment {
     );
 
     const samples: TrackSample[] = [];
-    const sampleCount = 960;
+    const sampleCount = 1600;
     for (let i = 0; i <= sampleCount; i++) {
       const progress = i / sampleCount;
       samples.push({

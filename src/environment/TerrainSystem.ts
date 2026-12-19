@@ -37,7 +37,6 @@ export class TerrainSystem {
     const cellX = Math.floor(x / this.bucketSize);
     const cellZ = Math.floor(z / this.bucketSize);
 
-    // Only nearby track buckets can influence the terrain blend.
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
         const bucket = this.buckets.get(this.bucketKey(cellX + dx, cellZ + dz));
@@ -89,7 +88,7 @@ export class TerrainSystem {
   }
 
   private createMesh(): THREE.Mesh {
-    const divisions = 256;
+    const divisions = 384;
     const side = divisions + 1;
     const vertices = new Float32Array(side * side * 3);
     const uvs = new Float32Array(side * side * 2);
@@ -108,11 +107,13 @@ export class TerrainSystem {
         uvs[vertex * 2] = x / 27;
         uvs[vertex * 2 + 1] = z / 27;
 
-        const variation = 0.91 + 0.07 * Math.sin(x * 0.047 + z * 0.031) + 0.025 * Math.cos(z * 0.09);
+        const broad = 0.91 + 0.07 * Math.sin(x * 0.047 + z * 0.031) + 0.025 * Math.cos(z * 0.09);
+        const fine = 0.018 * Math.sin(x * 0.31 + z * 0.23) + 0.012 * Math.cos(z * 0.43 - x * 0.17);
         const elevationShade = THREE.MathUtils.clamp(1.04 - Math.max(0, height - 8) * 0.009, 0.84, 1.06);
-        colors[vertex * 3] = variation * elevationShade;
-        colors[vertex * 3 + 1] = variation * elevationShade;
-        colors[vertex * 3 + 2] = variation * elevationShade;
+        const variation = THREE.MathUtils.clamp((broad + fine) * elevationShade, 0.78, 1.08);
+        colors[vertex * 3] = variation * 0.98;
+        colors[vertex * 3 + 1] = variation;
+        colors[vertex * 3 + 2] = variation * 0.94;
         vertex++;
       }
     }
@@ -144,7 +145,7 @@ export class TerrainSystem {
     material.vertexColors = true;
     material.roughness = 1;
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = "APEX_TERRAIN";
+    mesh.name = "APEX_TERRAIN_384";
     mesh.receiveShadow = true;
     mesh.frustumCulled = true;
     return mesh;
