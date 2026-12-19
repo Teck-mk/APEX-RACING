@@ -19,3 +19,13 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .fatal-error__details{max-width:min(760px,100%);overflow:auto;padding:16px;background:#141a22;border:1px solid #ffffff20;color:#d9a8a8;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 .fatal-error__retry{margin-top:16px;padding:14px 20px;border:0;background:#c9e36b;color:#11150b;font-size:10px;font-weight:700;letter-spacing:1.2px;cursor:pointer}
 @media(max-width:560px){.prototype-notice{font-size:7px}.fatal-error{padding:9vh 22px}.fatal-error__details{font-size:10px}}
+
+
+/* Phase 2: environment presentation and renderer layering */
+.viewport{isolation:isolate;background:#9eaaa2}
+.viewport .apex-game-canvas{z-index:0}
+.viewport-vignette,.hud,.center-mark,.viewport-footer{z-index:2;pointer-events:none}
+.prototype-notice{margin:2px 3px 0;color:#7d8792;font-size:8px;line-height:1.6;letter-spacing:1.1px}
+#quality{cursor:pointer;transition:border-color .18s ease,color .18s ease}
+#quality:hover{border-color:#c9e36b;color:#e8f0d2}
+@media(max-width:560px){.prototype-notice{font-size:7px;line-height:1.5}}

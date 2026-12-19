@@ -9,13 +9,17 @@
 - [x] Typed vehicle and track catalogs
 - [x] Cached GLB asset-loading foundation
 - [x] Preserve current selectable prototype cars and tracks
-- [ ] Browser-level smoke test on desktop and mobile
 
-## Phase 2 – Environment and rendering
-- [ ] Terrain chunks and trackside environment
-- [ ] Tree species, vegetation instancing and LOD
-- [ ] Track surface materials and barriers
-- [ ] HDR lighting, improved reflections and post-processing
+## Phase 2 – Procedural environment foundation
+- [x] Rolling terrain mesh with trackside height blending
+- [x] Procedural tiled asphalt, gravel and grass surface materials
+- [x] Mixed broadleaf/conifer forest with deterministic instancing
+- [x] Near/far foliage geometry detail and reduced far-tree shadows
+- [x] Instanced undergrowth
+- [x] Gravel shoulders, edge lines, kerbs and Armco-style guardrails
+- [x] Procedural sky gradient and atmospheric fog
+- [ ] Browser-level visual/performance review on desktop and mobile
+- [ ] Higher-detail authored tree assets and terrain texture sets
 
 ## Phase 3 – Vehicle assets
 - [ ] Verify exact BMW reference model

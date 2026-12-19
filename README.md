@@ -12,7 +12,17 @@ A browser-based 3D motorsport project built with TypeScript, Three.js and Vite. 
 - Typed vehicle and circuit catalogs.
 - Cached asynchronous GLB/GLTF asset-loading foundation.
 - Separate camera rig, prototype world and startup error screen.
-- Selectable prototype circuits and vehicle profiles remain available.
+
+## Phase 2 – Procedural environment foundation
+
+- Rolling, vertex-coloured terrain with track-height blending so the road sits in the landscape.
+- Tileable procedural asphalt, gravel and grass surfaces with bump and roughness detail.
+- Mixed deciduous/conifer forest made from instanced meshes with deterministic placement.
+- Near/far tree geometry detail and distant trees that do not cast realtime shadows.
+- Instanced undergrowth, shoulders, white edge lines, red/white kerbs and Armco-style guardrails.
+- Procedural sky gradient, atmospheric fog and quality-aware directional shadows.
+
+The environment is a procedural visual test scene. The current circuit layouts are still small provisional shapes, not surveyed or dimensionally accurate reproductions of real circuits.
 
 ## Run locally
 
@@ -37,15 +47,15 @@ This is still an early playable prototype, not a finished racing simulator.
 
 - Current vehicle meshes are blockout geometry, not finished vehicle replicas.
 - The current movement is a temporary kinematic handling model. Rapier is installed but wheel suspension, tire forces, rigid-body vehicle dynamics and collision response have not yet been implemented.
-- The circuit layouts are provisional procedural shapes, not surveyed or dimensionally accurate versions of the real circuits.
-- Forests, detailed terrain, licensed vehicle models, audio, weather and online multiplayer are not implemented yet.
-- The current prototype vehicle and track selector remains functional as the foundation is modularized.
+- Track layouts remain procedural prototypes, not surveyed versions of the real circuits.
+- Environment vegetation is generated from procedural meshes; it is not yet a set of photogrammetry-quality botanical assets.
+- Detailed licensed vehicle models, measured track data, audio, weather and online multiplayer are not implemented yet.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the architecture and [docs/ROADMAP.md](docs/ROADMAP.md) for the development milestones.
 
 ## Assets and licensing
 
-The GLB asset loader is ready for future vehicle and environment assets. Every third-party model, texture, HDRI and audio file must have a documented source and a license compatible with the public repository. Do not upload unlicensed commercial assets.
+The GLB asset loader is ready for future vehicle and environment assets. The Phase 2 test environment uses original procedural geometry and generated textures. Every future third-party model, texture, HDRI and audio file must have a documented source and a license compatible with the public repository. Do not upload unlicensed commercial assets.
 
 ## Deployment
 

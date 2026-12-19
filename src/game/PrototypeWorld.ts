@@ -3,6 +3,10 @@ import { ChaseCamera } from "../graphics/CameraRig";
 import { getTrack, type TrackDefinition } from "../tracks/TrackCatalog";
 import { getVehicle, type VehicleDefinition } from "../vehicles/VehicleCatalog";
 import type { InputManager } from "../input/InputManager";
+import type { QualityProfile } from "../core/Settings";
+import { createSurfaceMaterial } from "../environment/ProceduralMaterials";
+import { TrackEnvironment } from "../environment/TrackEnvironment";
+import { SkySystem } from "../environment/SkySystem";
 
 export interface VehicleReadout {
   speedKmh: number;
@@ -17,9 +21,6 @@ export class PrototypeWorld {
   private readonly roadGroup = new THREE.Group();
   private readonly vehicleGroup = new THREE.Group();
   private readonly wheelMeshes: THREE.Mesh[] = [];
-  private readonly reusableMatrix = new THREE.Matrix4();
-  private readonly reusableQuaternion = new THREE.Quaternion();
-  private readonly reusableVector = new THREE.Vector3();
   private track: TrackDefinition = getTrack(0);
   private vehicle: VehicleDefinition = getVehicle(0);
   private position = new THREE.Vector3();
@@ -28,13 +29,15 @@ export class PrototypeWorld {
   private elapsedSeconds = 0;
   private running = false;
   private gear = 1;
+  private sunLight!: THREE.DirectionalLight;
+  private environment: TrackEnvironment | null = null;
+  private readonly sky = new SkySystem();
 
   constructor() {
-    this.scene.background = new THREE.Color(0x9aa9b0);
-    this.scene.fog = new THREE.Fog(0x9aa9b0, 170, 620);
+    this.scene.background = new THREE.Color(0xb9c9cc);
+    this.scene.fog = new THREE.Fog(0x9eaaa2, 300, 920);
     this.configureLighting();
-    this.createGround();
-    this.scene.add(this.roadGroup, this.vehicleGroup);
+    this.scene.add(this.sky.mesh, this.roadGroup, this.vehicleGroup);
     this.setTrack(0);
     this.setVehicle(0);
   }
@@ -61,9 +64,16 @@ export class PrototypeWorld {
     this.running = running;
   }
 
+  setQuality(profile: QualityProfile): void {
+    this.sunLight.castShadow = profile.shadows;
+    this.sunLight.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
+    this.sunLight.shadow.needsUpdate = true;
+  }
+
   setTrack(index: number): void {
     this.track = getTrack(index);
     this.buildTrack();
+    this.rebuildEnvironment();
     this.reset();
   }
 
@@ -128,33 +138,31 @@ export class PrototypeWorld {
   }
 
   dispose(): void {
+    if (this.environment) {
+      this.scene.remove(this.environment.group);
+      this.environment.dispose();
+      this.environment = null;
+    }
     this.disposeObject(this.scene);
   }
 
   private configureLighting(): void {
-    const hemisphere = new THREE.HemisphereLight(0xdcecff, 0x35402f, 2.1);
+    const hemisphere = new THREE.HemisphereLight(0xdcecff, 0x35402f, 1.75);
     this.scene.add(hemisphere);
 
-    const sun = new THREE.DirectionalLight(0xffedcf, 3.2);
-    sun.position.set(-90, 150, 60);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -230;
-    sun.shadow.camera.right = 230;
-    sun.shadow.camera.top = 230;
-    sun.shadow.camera.bottom = -230;
-    this.scene.add(sun);
-  }
-
-  private createGround(): void {
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(1600, 1600),
-      new THREE.MeshStandardMaterial({ color: 0x344438, roughness: 1 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.7;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
+    this.sunLight = new THREE.DirectionalLight(0xffedcf, 3.0);
+    this.sunLight.position.set(-90, 150, 60);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.camera.left = -270;
+    this.sunLight.shadow.camera.right = 270;
+    this.sunLight.shadow.camera.top = 270;
+    this.sunLight.shadow.camera.bottom = -270;
+    this.sunLight.shadow.camera.near = 1;
+    this.sunLight.shadow.camera.far = 520;
+    this.sunLight.shadow.bias = -0.00018;
+    this.sunLight.shadow.normalBias = 0.035;
+    this.scene.add(this.sunLight);
   }
 
   private createTrackCurve(): THREE.CatmullRomCurve3 {
@@ -166,14 +174,25 @@ export class PrototypeWorld {
     );
   }
 
+  private rebuildEnvironment(): void {
+    if (this.environment) {
+      this.scene.remove(this.environment.group);
+      this.environment.dispose();
+    }
+    this.environment = new TrackEnvironment(this.track);
+    this.scene.add(this.environment.group);
+  }
+
   private buildTrack(): void {
     this.disposeObject(this.roadGroup);
     this.roadGroup.clear();
 
     const curve = this.createTrackCurve();
-    const samples = 420;
+    const samples = 640;
     const vertices: number[] = [];
+    const uvs: number[] = [];
     const indices: number[] = [];
+    const textureRepeat = curve.getLength() / 4.5;
 
     for (let i = 0; i <= samples; i++) {
       const progress = i / samples;
@@ -184,6 +203,7 @@ export class PrototypeWorld {
       for (const sign of [-1, 1]) {
         const edge = point.clone().addScaledVector(side, sign * this.track.width * 0.5);
         vertices.push(edge.x, edge.y - 0.12, edge.z);
+        uvs.push(progress * textureRepeat, sign < 0 ? 0 : 1);
       }
 
       if (i < samples) {
@@ -194,71 +214,15 @@ export class PrototypeWorld {
 
     const roadGeometry = new THREE.BufferGeometry();
     roadGeometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    roadGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     roadGeometry.setIndex(indices);
     roadGeometry.computeVertexNormals();
 
-    const road = new THREE.Mesh(
-      roadGeometry,
-      new THREE.MeshStandardMaterial({ color: 0x25282b, roughness: 0.94, side: THREE.DoubleSide })
-    );
+    const road = new THREE.Mesh(roadGeometry, createSurfaceMaterial("asphalt"));
+    road.name = "TRACK_ASPHALT_SURFACE";
     road.receiveShadow = true;
+    road.castShadow = false;
     this.roadGroup.add(road);
-
-    this.addTrackEdges(curve, samples);
-    this.addCurbs(curve, samples);
-  }
-
-  private addTrackEdges(curve: THREE.CatmullRomCurve3, samples: number): void {
-    for (const sideSign of [-1, 1]) {
-      const points: THREE.Vector3[] = [];
-      for (let i = 0; i <= samples; i++) {
-        const point = curve.getPointAt(i / samples);
-        const tangent = curve.getTangentAt(i / samples);
-        const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
-        points.push(point.addScaledVector(side, sideSign * (this.track.width * 0.5 + 0.5)).add(new THREE.Vector3(0, 0.02, 0)));
-      }
-
-      const edge = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), samples, 0.11, 5, true),
-        new THREE.MeshStandardMaterial({ color: 0xd5d4cb, roughness: 0.8 })
-      );
-      this.roadGroup.add(edge);
-    }
-  }
-
-  private addCurbs(curve: THREE.CatmullRomCurve3, samples: number): void {
-    const spacing = 3;
-    const countPerSide = Math.ceil(samples / spacing) + 1;
-    const geometry = new THREE.BoxGeometry(1.15, 0.12, 0.55);
-    const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
-    const curbs = new THREE.InstancedMesh(geometry, material, countPerSide * 2);
-    const colorA = new THREE.Color(0xe9e5dc);
-    const colorB = new THREE.Color(0xb12b2b);
-    let instance = 0;
-
-    for (let i = 0; i < samples; i += spacing) {
-      const point = curve.getPointAt(i / samples);
-      const tangent = curve.getTangentAt(i / samples);
-      const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
-      const rotation = Math.atan2(tangent.x, tangent.z);
-      this.reusableQuaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotation);
-
-      for (const sideSign of [-1, 1]) {
-        const curbPosition = point.clone().addScaledVector(side, sideSign * (this.track.width * 0.5 + 1.4));
-        curbPosition.y = point.y + 0.02;
-        this.reusableMatrix.compose(curbPosition, this.reusableQuaternion, new THREE.Vector3(1, 1, 1));
-        curbs.setMatrixAt(instance, this.reusableMatrix);
-        curbs.setColorAt(instance, i % 2 === 0 ? colorA : colorB);
-        instance++;
-      }
-    }
-
-    curbs.count = instance;
-    curbs.instanceMatrix.needsUpdate = true;
-    if (curbs.instanceColor) curbs.instanceColor.needsUpdate = true;
-    curbs.castShadow = true;
-    curbs.receiveShadow = true;
-    this.roadGroup.add(curbs);
   }
 
   private buildVehicle(): void {
@@ -359,6 +323,7 @@ export class PrototypeWorld {
           if (value instanceof THREE.Texture) textures.add(value);
         }
       }
+      if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
     });
 
     geometries.forEach((geometry) => geometry.dispose());

@@ -43,6 +43,7 @@ export class Game {
     this.populateSelectors();
     this.updateTrackLabels();
     this.updateVehicleLabels();
+    this.world.setQuality(this.settings.profile);
 
     this.renderer = new GameRenderer(
       this.viewport,
@@ -80,7 +81,7 @@ export class Game {
     this.root.innerHTML = [
       '<header class="topbar"><a class="brand" href="#" aria-label="APEX RACING home"><span class="brand-mark">A</span><span>APEX<span class="brand-light">RACING</span></span></a><div class="top-meta"><span class="live-dot"></span> FOUNDATION BUILD 0.2 <span class="top-divider"></span> WEB ENGINE</div><button class="sound-button" id="quality" type="button" title="Cycle graphics quality">QUALITY: AUTO</button></header>',
       '<main class="layout"><section class="intro"><div class="eyebrow">THE ART OF THE DRIVE <i></i> BROWSER MOTORSPORT</div><h1>FIND YOUR<br><em>RACING LINE.</em></h1><p class="lead">A new kind of browser racing. Choose a machine, learn the circuit and push your limits.</p><div class="selectors"><label>SELECT CIRCUIT<select id="track" aria-label="Select circuit"></select></label><label>SELECT VEHICLE<select id="car" aria-label="Select vehicle"></select></label></div><div class="vehicle-note" id="vehicle-note">VEHICLE PROFILE · PROTOTYPE</div><div class="actions"><button id="drive" type="button" class="primary" aria-pressed="false">ENTER THE CIRCUIT <span>↗</span></button><button id="reset" type="button" class="secondary">RESET SESSION</button></div><div class="spec-row"><div><b>06</b><span>TRACK LAYOUT PROTOTYPES</span></div><div><b>05</b><span>VEHICLE PROFILES</span></div><div><b>60</b><span>FIXED SIM STEPS / SEC</span></div></div></section>',
-      '<section class="sim"><div class="sim-head"><div><span class="eyebrow">LIVE ENVIRONMENT</span><h2 id="track-title">NORDSCHLEIFE</h2></div><div class="session"><span class="live-dot"></span> FREE PRACTICE<br><small id="country">GERMANY</small></div></div><div class="viewport" id="viewport"><div class="viewport-vignette"></div><div class="hud hud-left"><span>SESSION</span><b>FREE DRIVE</b><span>GEAR <strong id="gear">N</strong></span></div><div class="hud hud-right"><span>SPEED</span><b><strong id="speed">000</strong> <small>KM/H</small></b><span>TIME <strong id="timer">00:00.0</strong></span></div><div class="center-mark">APEX <i>RACING</i></div><div class="viewport-footer"><span id="state">INITIALIZING ENGINE…</span><span>W A S D / ARROWS</span></div></div><div class="sim-bottom"><span><i class="key">W</i> ACCELERATE</span><span><i class="key">S</i> BRAKE</span><span><i class="key">A</i><i class="key">D</i> STEER</span><span><i class="key">SPACE</i> HANDBRAKE</span></div><p class="prototype-notice">EARLY PROTOTYPE · TRACK SHAPES AND VEHICLE MODELS ARE PLACEHOLDERS</p></section></main>',
+      '<section class="sim"><div class="sim-head"><div><span class="eyebrow">LIVE ENVIRONMENT</span><h2 id="track-title">NORDSCHLEIFE</h2></div><div class="session"><span class="live-dot"></span> FREE PRACTICE<br><small id="country">GERMANY</small></div></div><div class="viewport" id="viewport"><div class="viewport-vignette"></div><div class="hud hud-left"><span>SESSION</span><b>FREE DRIVE</b><span>GEAR <strong id="gear">N</strong></span></div><div class="hud hud-right"><span>SPEED</span><b><strong id="speed">000</strong> <small>KM/H</small></b><span>TIME <strong id="timer">00:00.0</strong></span></div><div class="center-mark">APEX <i>RACING</i></div><div class="viewport-footer"><span id="state">INITIALIZING ENGINE…</span><span>W A S D / ARROWS</span></div></div><div class="sim-bottom"><span><i class="key">W</i> ACCELERATE</span><span><i class="key">S</i> BRAKE</span><span><i class="key">A</i><i class="key">D</i> STEER</span><span><i class="key">SPACE</i> HANDBRAKE</span></div><p class="prototype-notice">PROCEDURAL ENVIRONMENT · TRACK DATA AND VEHICLE MESHES ARE PROTOTYPES</p></section></main>',
       '<footer><span>APEX RACING © 2026</span><span>BUILT FOR THE LOVE OF DRIVING</span><span class="multiplayer">MULTIPLAYER <b>NOT YET IMPLEMENTED</b></span></footer>'
     ].join("");
   }
@@ -132,6 +133,7 @@ export class Game {
   private readonly cycleQuality = (): void => {
     this.settings.cycleQuality();
     this.renderer.setQuality(this.settings.profile);
+    this.world.setQuality(this.settings.profile);
     this.refreshQualityLabel();
   };
 
