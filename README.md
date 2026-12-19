@@ -15,7 +15,8 @@ A browser-based 3D motorsport project built with TypeScript, Three.js and Vite. 
 - 384 × 384 terrain grid (148,225 vertices) with rolling height variation and trackside height blending.
 - 1024 × 1024 generated asphalt, grass and gravel color/relief maps; asphalt and gravel also receive procedurally derived tangent-space normal maps; 512 × 512 bark maps for tree trunks.
 - Mixed broadleaf and conifer forest built from instanced, high-resolution smooth geometry with near/far detail levels.
-- Branch geometry, textured trunks, instanced understory and deterministic placement.
+- Branch geometry, textured trunks, near-tree exposed roots, instanced leaf clusters, and deterministic placement.
+- A dedicated instanced forest-floor layer adds varied grass tufts, irregular low-poly stones, and individually rotated leaf litter. All candidates are rejected against the full closed track polyline with a clearance beyond the current guardrail offset.
 - Tree and bush candidates are checked against every segment of the closed track; instances inside the safety corridor are rejected, including near hairpins and nearby track sections.
 - Detailed shoulders, painted edge lines, beveled red/white kerbs, smooth metal guardrail rails sampled at 1,600 intervals, cylindrical posts and instanced bolt details. Road and environment curves are sampled at 1,600 intervals for denser geometry.
 - A track-boundary collision resolver prevents the current prototype vehicle footprint from crossing the visible guardrail line. It accounts for vehicle width, length and heading and stops the prototype vehicle on impact.

@@ -21,9 +21,10 @@ The application is split into focused modules so rendering, input, world content
 
 - src/environment/ProceduralMaterials.ts creates 1024 × 1024 tileable asphalt, gravel and grass maps, matching relief maps, derived tangent-space normal maps for asphalt and gravel, and 512 × 512 bark maps.
 - src/environment/TerrainSystem.ts creates a 384 × 384 vertex-coloured terrain mesh (148,225 vertices). A spatial bucket index accelerates track-height blending so the landscape approaches the correct height around the road without scanning every track sample for every terrain vertex.
-- src/environment/TreeSystem.ts places mixed broadleaf and conifer instances using a deterministic seed. Broadleaf canopies use smooth multi-lobe sphere geometry, conifers use multi-tier high-segment geometry, and near trees receive visible branch geometry and textured trunks.
+- src/environment/TreeSystem.ts places mixed broadleaf and conifer instances using a deterministic seed. Broadleaf canopies use smooth multi-lobe sphere geometry, conifers use multi-tier high-segment geometry, and near trees receive visible branch geometry, exposed root segments, textured trunks and instanced leaf clusters.
 - Tree placement tests every candidate against the entire closed track polyline, rather than only the local sample that generated it. A safety corridor rejects vegetation too close to the road, including at hairpins and nearby track sections.
-- Tree, bush, kerb, post and bolt repetitions use InstancedMesh. Distant tree instances use lower-detail geometry and do not cast realtime shadows.
+- src/environment/GroundDetailSystem.ts creates instanced grass tufts, irregular stones and coloured leaf litter. Candidates are checked against the entire closed track polyline and kept outside the current guardrail safety margin.
+- Tree, bush, grass, leaf, rock, kerb, post and bolt repetitions use InstancedMesh. Distant tree instances use lower-detail geometry and do not cast realtime shadows.
 - src/environment/TracksideSystem.ts creates gravel shoulders, painted edge lines, beveled kerbs, smooth metal guardrail beams, cylindrical posts and bolts. Road and rail paths use denser 1,600-sample curve geometry.
 - src/environment/TrackEnvironment.ts composes and disposes terrain, forest and trackside content.
 - src/environment/SkySystem.ts creates a procedural sky gradient.
