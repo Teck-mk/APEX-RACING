@@ -169,12 +169,32 @@ function addTreeInstances(
 function makeIndividualLeafGeometry(): THREE.BufferGeometry {
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
-  shape.quadraticCurveTo(-0.15, 0.12, -0.17, 0.34);
-  shape.quadraticCurveTo(-0.16, 0.55, 0, 0.72);
-  shape.quadraticCurveTo(0.16, 0.55, 0.17, 0.34);
-  shape.quadraticCurveTo(0.15, 0.12, 0, 0);
+  shape.quadraticCurveTo(-0.09, 0.045, -0.13, 0.13);
+  shape.lineTo(-0.17, 0.18);
+  shape.lineTo(-0.135, 0.235);
+  shape.quadraticCurveTo(-0.19, 0.31, -0.16, 0.39);
+  shape.lineTo(-0.195, 0.445);
+  shape.quadraticCurveTo(-0.13, 0.51, -0.105, 0.59);
+  shape.lineTo(-0.075, 0.65);
+  shape.quadraticCurveTo(-0.025, 0.69, 0, 0.76);
+  shape.quadraticCurveTo(0.025, 0.69, 0.075, 0.65);
+  shape.lineTo(0.105, 0.59);
+  shape.quadraticCurveTo(0.13, 0.51, 0.195, 0.445);
+  shape.lineTo(0.16, 0.39);
+  shape.quadraticCurveTo(0.19, 0.31, 0.135, 0.235);
+  shape.lineTo(0.17, 0.18);
+  shape.lineTo(0.13, 0.13);
+  shape.quadraticCurveTo(0.09, 0.045, 0, 0);
 
-  const geometry = new THREE.ShapeGeometry(shape, 8);
+  const geometry = new THREE.ShapeGeometry(shape, 10);
+  const position = geometry.getAttribute("position");
+  for (let index = 0; index < position.count; index++) {
+    const x = position.getX(index);
+    const y = position.getY(index);
+    // A subtle raised midrib gives each leaf a little volume instead of a flat card.
+    const ridge = Math.max(0, 1 - Math.abs(x) / 0.2) * 0.018;
+    position.setZ(index, ridge + Math.sin(y * 18) * 0.002);
+  }
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -182,28 +202,44 @@ function makeIndividualLeafGeometry(): THREE.BufferGeometry {
 function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
   if (trees.length === 0) return;
 
-  // Each leaf is its own tapered, two-sided polygon, placed on the outer canopy
-  // surface. Instancing keeps the detail affordable even with many roadside trees.
-  const leavesPerTree = 104;
+  const leavesPerTree = 180;
   const capacity = trees.length * leavesPerTree;
   const geometry = makeIndividualLeafGeometry();
-  const material = new THREE.MeshStandardMaterial({
+  const leafMaterial = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.94,
+    roughness: 0.88,
     metalness: 0,
     side: THREE.DoubleSide
   });
-  const leaves = new THREE.InstancedMesh(geometry, material, capacity);
+  const leaves = new THREE.InstancedMesh(geometry, leafMaterial, capacity);
   leaves.name = "FOREST_INDIVIDUAL_LEAVES_NEAR";
   leaves.castShadow = false;
   leaves.receiveShadow = false;
   leaves.frustumCulled = true;
 
+  // Fine central and lateral veins are instanced separately to retain visible leaf detail.
+  const veinGeometry = new THREE.CylinderGeometry(0.0035, 0.007, 1, 5, 1);
+  const veinMaterial = new THREE.MeshStandardMaterial({
+    color: 0x334a2a,
+    roughness: 1,
+    side: THREE.DoubleSide
+  });
+  const veinsPerLeaf = 5;
+  const veins = new THREE.InstancedMesh(veinGeometry, veinMaterial, capacity * veinsPerLeaf);
+  veins.name = "FOREST_LEAF_VEINS_NEAR";
+  veins.castShadow = false;
+  veins.receiveShadow = false;
+
   const matrix = new THREE.Matrix4();
+  const leafMatrix = new THREE.Matrix4();
   const basis = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
+  const localQuaternion = new THREE.Quaternion();
   const position = new THREE.Vector3();
   const scale = new THREE.Vector3();
+  const veinPosition = new THREE.Vector3();
+  const veinDirection = new THREE.Vector3();
+  const veinScale = new THREE.Vector3(1, 1, 1);
   const up = new THREE.Vector3(0, 1, 0);
   const outward = new THREE.Vector3();
   const tipDirection = new THREE.Vector3();
@@ -211,6 +247,7 @@ function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
   const normal = new THREE.Vector3();
   const random = makeRandom(0x1eaF2026);
   let instance = 0;
+  let veinInstance = 0;
 
   for (const tree of trees) {
     const crownCenterY = tree.groundY + tree.trunkHeight + tree.crownHeight * 0.12;
@@ -219,9 +256,9 @@ function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
       const azimuth = random() * Math.PI * 2;
       const elevation = random() * 1.62 - 0.44;
       const horizontal = Math.sqrt(Math.max(0.12, 1 - elevation * elevation));
-      const radiusX = tree.crownWidth * (0.82 + random() * 0.12);
-      const radiusZ = tree.crownWidth * 0.88 * (0.82 + random() * 0.12);
-      const verticalRadius = tree.crownHeight * (0.76 + random() * 0.12);
+      const radiusX = tree.crownWidth * (0.72 + random() * 0.23);
+      const radiusZ = tree.crownWidth * 0.88 * (0.72 + random() * 0.23);
+      const verticalRadius = tree.crownHeight * (0.7 + random() * 0.25);
 
       position.set(
         tree.x + Math.cos(azimuth) * horizontal * radiusX,
@@ -235,8 +272,8 @@ function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
         Math.sin(azimuth) * horizontal / Math.max(0.1, radiusZ)
       ).normalize();
 
-      tipDirection.copy(outward).multiplyScalar(0.38 + random() * 0.12)
-        .addScaledVector(up, 0.58 + random() * 0.18)
+      tipDirection.copy(outward).multiplyScalar(0.32 + random() * 0.2)
+        .addScaledVector(up, 0.58 + random() * 0.22)
         .normalize();
       right.crossVectors(tipDirection, outward).normalize();
       if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
@@ -245,16 +282,39 @@ function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
       quaternion.setFromRotationMatrix(basis);
       quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(
         new THREE.Vector3(0, 1, 0),
-        (random() - 0.5) * 0.34
+        (random() - 0.5) * 0.5
       ));
 
-      const leafScale = 0.72 + random() * 0.44;
+      const leafScale = 0.62 + random() * 0.62;
       scale.set(leafScale, leafScale, leafScale);
-      matrix.compose(position, quaternion, scale);
-      leaves.setMatrixAt(instance, matrix);
+      leafMatrix.compose(position, quaternion, scale);
+      leaves.setMatrixAt(instance, leafMatrix);
 
-      const tint = tree.color.clone().multiplyScalar(0.9 + random() * 0.24);
+      const tint = tree.color.clone().multiplyScalar(0.78 + random() * 0.38);
       leaves.setColorAt(instance, tint);
+
+      const veinTint = tint.clone().multiplyScalar(0.52);
+      const veinDefinitions = [
+        { x: 0, y: 0.38, dx: 0, dy: 0.68, length: 0.68 },
+        { x: -0.015, y: 0.25, dx: -0.12, dy: 0.13, length: 0.19 },
+        { x: 0.015, y: 0.25, dx: 0.12, dy: 0.13, length: 0.19 },
+        { x: -0.012, y: 0.43, dx: -0.13, dy: 0.12, length: 0.19 },
+        { x: 0.012, y: 0.43, dx: 0.13, dy: 0.12, length: 0.19 }
+      ];
+
+      for (const vein of veinDefinitions) {
+        const localStart = new THREE.Vector3(vein.x, vein.y, 0.024);
+        const localDirection = new THREE.Vector3(vein.dx, vein.dy, 0).normalize();
+        veinPosition.copy(localStart).applyQuaternion(quaternion).add(position);
+        veinDirection.copy(localDirection).applyQuaternion(quaternion);
+        localQuaternion.setFromUnitVectors(up, veinDirection);
+        veinScale.set(1, vein.length * leafScale, 1);
+        matrix.compose(veinPosition, localQuaternion, veinScale);
+        veins.setMatrixAt(veinInstance, matrix);
+        veins.setColorAt(veinInstance, veinTint);
+        veinInstance++;
+      }
+
       instance++;
     }
   }
@@ -263,12 +323,16 @@ function addIndividualLeaves(group: THREE.Group, trees: TreeInstance[]): void {
   leaves.instanceMatrix.needsUpdate = true;
   if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
   leaves.computeBoundingSphere();
-  group.add(leaves);
+  veins.count = veinInstance;
+  veins.instanceMatrix.needsUpdate = true;
+  if (veins.instanceColor) veins.instanceColor.needsUpdate = true;
+  veins.computeBoundingSphere();
+  group.add(leaves, veins);
 }
 
 function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
   if (trees.length === 0) return;
-  const branchesPerTree = 9;
+  const branchesPerTree = 15;
   const geometry = new THREE.CylinderGeometry(0.045, 0.105, 1, 10, 3);
   const material = createBarkMaterial();
   const mesh = new THREE.InstancedMesh(geometry, material, trees.length * branchesPerTree);
@@ -312,7 +376,7 @@ function addRoots(
   heightAt: (x: number, z: number) => number
 ): void {
   if (trees.length === 0) return;
-  const rootsPerTree = 4;
+  const rootsPerTree = 6;
   const geometry = new THREE.CylinderGeometry(0.035, 0.12, 1, 10, 3);
   const material = createBarkMaterial();
   const roots = new THREE.InstancedMesh(geometry, material, trees.length * rootsPerTree);
