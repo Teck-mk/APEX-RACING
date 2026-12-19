@@ -1,14 +1,18 @@
 # APEX RACING
 
-A browser-based 3D racing project built with TypeScript, Three.js and Rapier (planned for the next physics milestone).
+A browser-based 3D motorsport project built with TypeScript, Three.js and Vite. Rapier is installed as the planned rigid-body physics foundation.
 
-## Current prototype
+## Phase 1 – Technical foundation
 
-- Interactive 3D scene with six selectable circuit layouts.
-- Five selectable vehicle profiles.
-- Keyboard driving controls (WASD / arrow keys, Space handbrake).
-- Responsive racing interface and live speed / session HUD.
-- Vite build configured for GitHub Pages.
+- Modular game bootstrap and central game composition.
+- Fixed-step 60 Hz simulation loop with delta clamping and tab-visibility handling.
+- Centralized keyboard input, including protection against stuck keys after focus loss.
+- Three.js renderer lifecycle, responsive resizing, WebGL context-loss feedback and adaptive graphics quality.
+- Persistent LOW / MEDIUM / HIGH / AUTO quality selection.
+- Typed vehicle and circuit catalogs.
+- Cached asynchronous GLB/GLTF asset-loading foundation.
+- Separate camera rig, prototype world and startup error screen.
+- Selectable prototype circuits and vehicle profiles remain available.
 
 ## Run locally
 
@@ -17,24 +21,32 @@ npm install
 npm run dev
 ```
 
-Create a production build:
+Open the Vite URL shown in the terminal.
+
+## Validate and build
 
 ```bash
+npm run typecheck
 npm run build
+npm run preview
 ```
 
-## Important development status
+## Current honest status
 
-This is an early playable visual/handling prototype, not yet a finished simulator. The current vehicle meshes are temporary blockout geometry, the circuit layouts are procedural fictional approximations (not surveyed, 1:1 reproductions of the named real-world circuits), and online multiplayer is not implemented yet. Accurate licensed vehicle assets, measured track data, tire/suspension/drivetrain simulation, collision handling, and a dedicated multiplayer server are separate milestones.
+This is still an early playable prototype, not a finished racing simulator.
 
-## Planned milestones
+- Current vehicle meshes are blockout geometry, not finished vehicle replicas.
+- The current movement is a temporary kinematic handling model. Rapier is installed but wheel suspension, tire forces, rigid-body vehicle dynamics and collision response have not yet been implemented.
+- The circuit layouts are provisional procedural shapes, not surveyed or dimensionally accurate versions of the real circuits.
+- Forests, detailed terrain, licensed vehicle models, audio, weather and online multiplayer are not implemented yet.
+- The current prototype vehicle and track selector remains functional as the foundation is modularized.
 
-1. Replace blockout cars with detailed, properly licensed GLB vehicle models.
-2. Build measured circuit geometry and trackside environments.
-3. Implement suspension, tire forces, drivetrain, braking, aero and collisions using Rapier plus vehicle-specific simulation.
-4. Add authoritative multiplayer rooms and synchronization.
-5. Add race formats, timing, weather, audio and optimization.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the architecture and [docs/ROADMAP.md](docs/ROADMAP.md) for the development milestones.
 
-## License
+## Assets and licensing
 
-MIT for the original source code in this repository. Third-party assets and trademarks remain subject to their respective licenses and rights.
+The GLB asset loader is ready for future vehicle and environment assets. Every third-party model, texture, HDRI and audio file must have a documented source and a license compatible with the public repository. Do not upload unlicensed commercial assets.
+
+## Deployment
+
+The static browser client is built by Vite and deployed to GitHub Pages through GitHub Actions. A real-time multiplayer server cannot run on GitHub Pages and will require separate hosting in a later milestone.
