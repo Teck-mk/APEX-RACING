@@ -117,7 +117,25 @@ function makeConiferGeometry(radialSegments: number): THREE.BufferGeometry {
 }
 
 function makeTrunkGeometry(): THREE.BufferGeometry {
-  return new THREE.CylinderGeometry(0.15, 0.34, 1, 16, 8);
+  const geometry = new THREE.CylinderGeometry(0.15, 0.34, 1, 28, 16);
+  const positions = geometry.getAttribute("position");
+
+  for (let vertex = 0; vertex < positions.count; vertex++) {
+    const x = positions.getX(vertex);
+    const y = positions.getY(vertex);
+    const z = positions.getZ(vertex);
+    const angle = Math.atan2(z, x);
+    const heightFactor = (y + 0.5);
+    const barkRidge =
+      1 +
+      0.035 * Math.sin(angle * 9 + y * 5) +
+      0.018 * Math.sin(angle * 17 - y * 13);
+    const gentleBend = Math.sin(heightFactor * Math.PI) * 0.025;
+    positions.setXYZ(vertex, x * barkRidge + gentleBend, y, z * barkRidge);
+  }
+
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 function addTreeInstances(
@@ -350,8 +368,9 @@ function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
   for (const tree of trees) {
     for (let branch = 0; branch < branchesPerTree; branch++) {
       const angle = tree.yaw + branch * (Math.PI * 2 / branchesPerTree) + 0.32;
-      const startY = tree.groundY + tree.trunkHeight * (0.54 + branch * 0.075);
-      const length = tree.crownWidth * (0.78 + (branch % 2) * 0.18);
+      const branchTier = Math.floor(branch / 5);
+      const startY = tree.groundY + tree.trunkHeight * (0.48 + branchTier * 0.16);
+      const length = tree.crownWidth * (0.72 + (branch % 3) * 0.12);
       const direction = new THREE.Vector3(Math.cos(angle) * 0.78, 0.45 + (branch % 2) * 0.08, Math.sin(angle) * 0.78).normalize();
       const start = new THREE.Vector3(tree.x, startY, tree.z);
       const end = start.clone().addScaledVector(direction, length);
