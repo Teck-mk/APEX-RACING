@@ -490,7 +490,7 @@ export class TreeSystem {
     const trunksNear: TreeInstance[] = [];
     const trunksFar: TreeInstance[] = [];
 
-    for (let index = 0; index < samples.length; index += 5) {
+    for (let index = 0; index < samples.length; index += 7) {
       const sample = samples[index];
       const side = new THREE.Vector3(-sample.tangent.z, 0, sample.tangent.x).normalize();
 
@@ -520,7 +520,7 @@ export class TreeSystem {
           color.multiplyScalar(0.88 + random() * 0.2);
           const tree: TreeInstance = { x, z, groundY, yaw, trunkHeight, crownWidth, crownHeight, color, distance };
 
-          if (distance < 92) {
+          if (distance < 60) {
             trunksNear.push(tree);
             (isBroadleaf ? broadleafNear : coniferNear).push(tree);
           } else {
