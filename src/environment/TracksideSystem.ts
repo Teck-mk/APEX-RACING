@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { TrackDefinition } from "../tracks/TrackCatalog";
 import { createSurfaceMaterial } from "./ProceduralMaterials";
 
@@ -24,7 +25,7 @@ export class TracksideSystem {
     material: THREE.Material,
     name: string
   ): void {
-    const samples = 960;
+    const samples = 1600;
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
@@ -74,13 +75,15 @@ export class TracksideSystem {
   }
 
   private addCurbs(track: TrackDefinition, curve: THREE.CatmullRomCurve3): void {
-    const samples = 960;
-    const step = 3;
+    const samples = 1600;
+    const step = 2;
     const count = Math.ceil(samples / step) * 2;
-    const geometry = new THREE.BoxGeometry(1.3, 0.16, 0.72);
+    const geometry = new RoundedBoxGeometry(1.18, 0.17, 0.76, 3, 0.045);
     const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 });
     const curbs = new THREE.InstancedMesh(geometry, material, count);
-    curbs.name = "RED_WHITE_CURBS";
+    curbs.name = "RED_WHITE_CURBS_BEVELED_DETAIL";
+    curbs.castShadow = true;
+    curbs.receiveShadow = true;
     curbs.castShadow = true;
     curbs.receiveShadow = true;
     const white = new THREE.Color(0xe4e1d8);
@@ -96,7 +99,7 @@ export class TracksideSystem {
 
       for (const sign of [-1, 1]) {
         const position = point.clone().addScaledVector(normal, sign * (track.width * 0.5 + 0.62));
-        position.y = point.y + 0.015;
+        position.y = point.y + 0.018;
         this.matrix.compose(position, this.quaternion, new THREE.Vector3(1, 1, 1));
         curbs.setMatrixAt(instance, this.matrix);
         curbs.setColorAt(instance, Math.floor(progress * 56) % 2 === 0 ? white : red);

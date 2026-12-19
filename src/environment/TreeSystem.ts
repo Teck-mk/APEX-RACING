@@ -166,9 +166,61 @@ function addTreeInstances(
   group.add(mesh);
 }
 
+function addLeafClusters(group: THREE.Group, trees: TreeInstance[]): void {
+  if (trees.length === 0) return;
+  // Small, individually rotated leaf clusters break up the smooth canopy silhouette.
+  const geometry = new THREE.SphereGeometry(1, 10, 8);
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.96,
+    metalness: 0
+  });
+  const perTree = 18;
+  const mesh = new THREE.InstancedMesh(geometry, material, trees.length * perTree);
+  mesh.name = "FOREST_LEAF_CLUSTERS_NEAR";
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  const matrix = new THREE.Matrix4();
+  const quaternion = new THREE.Quaternion();
+  const position = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+  let instance = 0;
+
+  for (const tree of trees) {
+    for (let leaf = 0; leaf < perTree; leaf++) {
+      const angle = (leaf / perTree) * Math.PI * 2 + tree.yaw;
+      const ring = 0.38 + ((leaf * 7) % 5) * 0.105;
+      const vertical = -0.22 + ((leaf * 11) % 9) * 0.065;
+      const radius = tree.crownWidth * ring;
+      position.set(
+        tree.x + Math.cos(angle) * radius,
+        tree.groundY + tree.trunkHeight + tree.crownHeight * (0.12 + vertical),
+        tree.z + Math.sin(angle) * radius
+      );
+      quaternion.setFromEuler(new THREE.Euler(
+        0.18 + ((leaf % 3) - 1) * 0.16,
+        angle,
+        ((leaf % 5) - 2) * 0.13
+      ));
+      const leafScale = 0.22 + ((leaf * 13) % 5) * 0.035;
+      scale.set(leafScale * 1.55, leafScale * 0.62, leafScale);
+      matrix.compose(position, quaternion, scale);
+      mesh.setMatrixAt(instance, matrix);
+      const tint = tree.color.clone().multiplyScalar(0.82 + (leaf % 6) * 0.055);
+      mesh.setColorAt(instance, tint);
+      instance++;
+    }
+  }
+
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  group.add(mesh);
+}
+
 function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
   if (trees.length === 0) return;
-  const branchesPerTree = 4;
+  const branchesPerTree = 9;
   const geometry = new THREE.CylinderGeometry(0.045, 0.105, 1, 10, 3);
   const material = createBarkMaterial();
   const mesh = new THREE.InstancedMesh(geometry, material, trees.length * branchesPerTree);
@@ -185,7 +237,7 @@ function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
 
   for (const tree of trees) {
     for (let branch = 0; branch < branchesPerTree; branch++) {
-      const angle = tree.yaw + branch * Math.PI * 0.5 + 0.32;
+      const angle = tree.yaw + branch * (Math.PI * 2 / branchesPerTree) + 0.32;
       const startY = tree.groundY + tree.trunkHeight * (0.54 + branch * 0.075);
       const length = tree.crownWidth * (0.78 + (branch % 2) * 0.18);
       const direction = new THREE.Vector3(Math.cos(angle) * 0.78, 0.45 + (branch % 2) * 0.08, Math.sin(angle) * 0.78).normalize();
@@ -315,6 +367,7 @@ export class TreeSystem {
     addTreeInstances(this.group, coniferNearGeometry, coniferMaterialNear, coniferNear, "conifer", true);
     addTreeInstances(this.group, coniferFarGeometry, coniferMaterialFar, coniferFar, "conifer", false);
     addBranches(this.group, trunksNear);
+    addLeafClusters(this.group, broadleafNear);
     this.addUnderstory(samples, trackWidth, heightAt, random);
   }
 
