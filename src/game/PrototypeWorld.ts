@@ -27,6 +27,9 @@ export class PrototypeWorld {
   private vehicle: VehicleDefinition = getVehicle(0);
   private position = new THREE.Vector3();
   private heading = 0;
+  private readonly previousRenderPosition = new THREE.Vector3();
+  private readonly currentRenderPosition = new THREE.Vector3();
+  private previousRenderHeading = 0;
   private speed = 0;
   private elapsedSeconds = 0;
   private running = false;
@@ -102,6 +105,9 @@ export class PrototypeWorld {
       start.z
     );
     this.vehicleGroup.rotation.set(0, this.heading, 0);
+    this.currentRenderPosition.copy(this.vehicleGroup.position);
+    this.previousRenderPosition.copy(this.currentRenderPosition);
+    this.previousRenderHeading = this.heading;
     for (const wheel of this.wheelMeshes) wheel.rotation.x = 0;
     this.cameraRig.camera.position.set(start.x - Math.sin(this.heading) * 10, 5.2, start.z - Math.cos(this.heading) * 10);
     this.cameraRig.camera.lookAt(start.x, 1, start.z);
@@ -109,6 +115,9 @@ export class PrototypeWorld {
 
   fixedUpdate(stepSeconds: number, input: InputManager): void {
     if (!this.running) return;
+
+    this.previousRenderPosition.copy(this.currentRenderPosition);
+    this.previousRenderHeading = this.heading;
 
     const throttle = input.isDown("KeyW") || input.isDown("ArrowUp");
     const brake = input.isDown("KeyS") || input.isDown("ArrowDown");
@@ -148,20 +157,31 @@ export class PrototypeWorld {
     // Keep the wheels supported by the actual sampled road height. The track is
     // not a physics rigid body in this prototype, so vertical support is resolved
     // explicitly to prevent the car from sinking through elevated or banked mesh.
-    this.vehicleGroup.position.set(
+    this.currentRenderPosition.set(
       this.position.x,
       this.boundaryCollision.getRoadSurfaceHeight(this.position.x, this.position.z) - 0.08,
       this.position.z
     );
-    this.vehicleGroup.rotation.y = this.heading;
-
-    for (const wheel of this.wheelMeshes) wheel.rotation.x -= (this.speed / 0.34) * stepSeconds;
     this.elapsedSeconds += stepSeconds;
     this.gear = Math.min(6, Math.max(1, Math.ceil(this.speed / Math.max(8, this.vehicle.maxSpeed / 6))));
   }
 
-  update(deltaSeconds: number): void {
-    this.cameraRig.update(this.vehicleGroup.position, this.heading, deltaSeconds);
+  update(deltaSeconds: number, interpolation: number): void {
+    const alpha = THREE.MathUtils.clamp(interpolation, 0, 1);
+    this.vehicleGroup.position.lerpVectors(this.previousRenderPosition, this.currentRenderPosition, alpha);
+
+    const headingDelta = Math.atan2(
+      Math.sin(this.heading - this.previousRenderHeading),
+      Math.cos(this.heading - this.previousRenderHeading)
+    );
+    const renderHeading = this.previousRenderHeading + headingDelta * alpha;
+    this.vehicleGroup.rotation.y = renderHeading;
+
+    for (const wheel of this.wheelMeshes) {
+      wheel.rotation.x -= (this.speed / 0.34) * deltaSeconds;
+    }
+
+    this.cameraRig.update(this.vehicleGroup.position, renderHeading, deltaSeconds);
   }
 
   dispose(): void {
