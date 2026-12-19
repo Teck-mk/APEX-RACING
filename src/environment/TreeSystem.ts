@@ -257,6 +257,58 @@ function addBranches(group: THREE.Group, trees: TreeInstance[]): void {
   group.add(mesh);
 }
 
+
+function addRoots(
+  group: THREE.Group,
+  trees: TreeInstance[],
+  heightAt: (x: number, z: number) => number
+): void {
+  if (trees.length === 0) return;
+  const rootsPerTree = 4;
+  const geometry = new THREE.CylinderGeometry(0.035, 0.12, 1, 10, 3);
+  const material = createBarkMaterial();
+  const roots = new THREE.InstancedMesh(geometry, material, trees.length * rootsPerTree);
+  roots.name = "FOREST_EXPOSED_ROOTS_NEAR";
+  roots.castShadow = true;
+  roots.receiveShadow = true;
+
+  const matrix = new THREE.Matrix4();
+  const quaternion = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const start = new THREE.Vector3();
+  const end = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  const direction = new THREE.Vector3();
+  const scale = new THREE.Vector3(1, 1, 1);
+  let instance = 0;
+
+  for (const tree of trees) {
+    for (let root = 0; root < rootsPerTree; root++) {
+      const angle = tree.yaw + (root / rootsPerTree) * Math.PI * 2 + 0.18;
+      const length = 1.1 + ((root * 7) % 4) * 0.28;
+      start.set(tree.x, tree.groundY + 0.06, tree.z);
+      end.set(
+        tree.x + Math.cos(angle) * length,
+        heightAt(tree.x + Math.cos(angle) * length, tree.z + Math.sin(angle) * length) + 0.035,
+        tree.z + Math.sin(angle) * length
+      );
+      direction.subVectors(end, start);
+      const segmentLength = direction.length();
+      if (segmentLength < 0.2) continue;
+      center.addVectors(start, end).multiplyScalar(0.5);
+      quaternion.setFromUnitVectors(up, direction.normalize());
+      scale.set(0.72 + (root % 2) * 0.25, segmentLength, 0.72 + (root % 2) * 0.25);
+      matrix.compose(center, quaternion, scale);
+      roots.setMatrixAt(instance++, matrix);
+    }
+  }
+
+  roots.count = instance;
+  roots.instanceMatrix.needsUpdate = true;
+  roots.computeBoundingSphere();
+  group.add(roots);
+}
+
 export class TreeSystem {
   readonly group = new THREE.Group();
 
@@ -367,6 +419,7 @@ export class TreeSystem {
     addTreeInstances(this.group, coniferNearGeometry, coniferMaterialNear, coniferNear, "conifer", true);
     addTreeInstances(this.group, coniferFarGeometry, coniferMaterialFar, coniferFar, "conifer", false);
     addBranches(this.group, trunksNear);
+    addRoots(this.group, trunksNear, heightAt);
     addLeafClusters(this.group, broadleafNear);
     this.addUnderstory(samples, trackWidth, heightAt, random);
   }

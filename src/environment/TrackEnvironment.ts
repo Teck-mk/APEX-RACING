@@ -3,12 +3,14 @@ import type { TrackDefinition } from "../tracks/TrackCatalog";
 import { TerrainSystem, type TrackSample } from "./TerrainSystem";
 import { TreeSystem } from "./TreeSystem";
 import { TracksideSystem } from "./TracksideSystem";
+import { GroundDetailSystem } from "./GroundDetailSystem";
 
 export class TrackEnvironment {
   readonly group = new THREE.Group();
   private readonly terrain: TerrainSystem;
   private readonly forest: TreeSystem;
   private readonly trackside: TracksideSystem;
+  private readonly groundDetails: GroundDetailSystem;
   private disposed = false;
 
   constructor(track: TrackDefinition) {
@@ -32,9 +34,11 @@ export class TrackEnvironment {
 
     this.terrain = new TerrainSystem(samples);
     this.trackside = new TracksideSystem(track, curve);
-    this.forest = new TreeSystem(samples, track.width, (x, z) => this.terrain.heightAt(x, z));
+    const heightAt = (x: number, z: number): number => this.terrain.heightAt(x, z);
+    this.forest = new TreeSystem(samples, track.width, heightAt);
+    this.groundDetails = new GroundDetailSystem(samples, track.width, heightAt);
 
-    this.group.add(this.terrain.mesh, this.trackside.group, this.forest.group);
+    this.group.add(this.terrain.mesh, this.trackside.group, this.forest.group, this.groundDetails.group);
   }
 
   dispose(): void {
@@ -43,6 +47,7 @@ export class TrackEnvironment {
     this.terrain.dispose();
     this.disposeObject(this.trackside.group);
     this.forest.dispose();
+    this.groundDetails.dispose();
     this.group.clear();
   }
 
