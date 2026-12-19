@@ -142,7 +142,7 @@ export class GroundDetailSystem {
 
   private addGrass(): void {
     const random = makeRandom(0x47524153);
-    const stride = 8;
+    const stride = 10;
     const clustersPerSide = 4;
     const capacity = Math.ceil(this.samples.length / stride) * 2 * clustersPerSide;
     const geometry = makeGrassTuftGeometry();
@@ -198,7 +198,7 @@ export class GroundDetailSystem {
 
   private addRocks(): void {
     const random = makeRandom(0x524f434b);
-    const stride = 12;
+    const stride = 16;
     const capacity = Math.ceil(this.samples.length / stride) * 2;
     const geometry = makeRockGeometry();
     const material = new THREE.MeshStandardMaterial({
@@ -257,7 +257,7 @@ export class GroundDetailSystem {
 
   private addLeafLitter(): void {
     const random = makeRandom(0x4c454146);
-    const stride = 6;
+    const stride = 10;
     const capacity = Math.ceil(this.samples.length / stride) * 2;
     const geometry = makeLeafGeometry();
     const material = new THREE.MeshStandardMaterial({
