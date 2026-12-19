@@ -8,6 +8,7 @@ import { createSurfaceMaterial } from "../environment/ProceduralMaterials";
 import { TrackEnvironment } from "../environment/TrackEnvironment";
 import { SkySystem } from "../environment/SkySystem";
 import { TrackBoundaryCollision } from "../physics/TrackBoundaryCollision";
+import { TrackSurfaceDetailSystem } from "../environment/TrackSurfaceDetailSystem";
 
 export interface VehicleReadout {
   speedKmh: number;
@@ -238,6 +239,8 @@ export class PrototypeWorld {
     road.receiveShadow = true;
     road.castShadow = false;
     this.roadGroup.add(road);
+    const surfaceDetails = new TrackSurfaceDetailSystem(this.track, curve);
+    this.roadGroup.add(surfaceDetails.group);
   }
 
   private buildVehicle(): void {
