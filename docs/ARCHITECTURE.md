@@ -27,6 +27,7 @@ The application is split into focused modules so rendering, input, world content
 - Tree, bush, grass, leaf, rock, kerb, post and bolt repetitions use InstancedMesh. Distant tree instances use lower-detail geometry and do not cast realtime shadows.
 - src/environment/TracksideSystem.ts creates gravel shoulders, painted edge lines, beveled kerbs, smooth metal guardrail beams, cylindrical posts and bolts. Road and rail paths use denser 1,600-sample curve geometry.
 - src/environment/TrackSurfaceDetailSystem.ts overlays two curvature-varied rubber trails and instanced bevelled asphalt repair patches on the road surface.
+- src/environment/TrackInfrastructureSystem.ts builds a procedural start/finish gantry with braces, signal modules and a checkered line, plus three trackside sector information boards.
 - src/environment/TrackEnvironment.ts composes and disposes terrain, forest and trackside content.
 - src/environment/SkySystem.ts creates a procedural sky gradient.
 - src/physics/TrackBoundaryCollision.ts projects the prototype vehicle onto the closed track and clamps the oriented vehicle footprint before it can cross the guardrail line.
