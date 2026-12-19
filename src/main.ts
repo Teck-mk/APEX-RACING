@@ -1,58 +1,17 @@
-import * as THREE from "three";
 import "./style.css";
+import { Game } from "./core/Game";
+import { showFatalError } from "./core/ErrorOverlay";
 
-type Track = { name: string; country: string; points: [number, number, number][]; width: number };
-const tracks: Track[] = [
-  { name: "Nordschleife", country: "GERMANY", width: 15, points: [[0,0,0],[35,0,-80],[105,2,-115],[150,0,-45],[210,8,15],[165,4,95],[80,0,125],[10,3,80],[-65,0,120],[-115,5,55],[-95,0,-20],[-35,2,-65]] },
-  { name: "Spa-Francorchamps", country: "BELGIUM", width: 16, points: [[0,0,0],[60,0,-50],[120,8,-20],[165,0,55],[115,4,115],[35,0,105],[-25,0,55],[-100,7,70],[-130,0,5],[-75,0,-65]] },
-  { name: "Monza", country: "ITALY", width: 17, points: [[0,0,0],[15,0,-115],[95,0,-125],[125,0,-60],[115,0,25],[45,0,100],[-45,0,105],[-115,0,40],[-105,0,-55],[-45,0,-105]] },
-  { name: "Silverstone", country: "UNITED KINGDOM", width: 16, points: [[0,0,0],[65,0,-55],[145,2,-40],[170,0,30],[115,0,90],[45,5,115],[-25,0,75],[-110,0,100],[-140,0,20],[-95,0,-70]] },
-  { name: "Monaco", country: "MONACO", width: 13, points: [[0,0,0],[65,0,-30],[90,0,35],[35,0,85],[-40,0,65],[-80,0,0],[-45,0,-75],[35,0,-95]] },
-  { name: "Mount Panorama", country: "AUSTRALIA", width: 15, points: [[0,0,0],[65,10,-55],[105,25,5],[65,30,85],[-10,20,105],[-95,5,60],[-115,0,-20],[-50,5,-95]] }
-];
-const cars = ["Ferrari 308 GTS", "BMW E92 Coupé", "Mercedes Gelenkbus", "Apollo Intensa Emozione", "Mercedes-Benz Vision AVTR"];
-let sessionActive = false;
-const app = document.querySelector<HTMLDivElement>("#app")!;
-app.innerHTML = `
-  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">A</span><span>APEX<span class="brand-light">RACING</span></span></a><div class="top-meta"><span class="live-dot"></span> SIMULATION BUILD 0.1 <span class="top-divider"></span> WEB ENGINE</div><button class="sound-button" id="sound">SOUND: OFF</button></header>
-  <main class="layout"><section class="intro"><div class="eyebrow">THE ART OF THE DRIVE <i></i> BROWSER MOTORSPORT</div><h1>FIND YOUR<br><em>RACING LINE.</em></h1><p class="lead">A new kind of browser racing. Choose a machine, learn the circuit and push your limits.</p><div class="selectors"><label>SELECT CIRCUIT<select id="track"></select></label><label>SELECT VEHICLE<select id="car"></select></label></div><div class="vehicle-note" id="vehicle-note">VEHICLE PROFILE · CLASSIC SPORTS CAR</div><div class="actions"><button id="drive" type="button" class="primary">ENTER THE CIRCUIT <span>↗</span></button><button id="reset" type="button" class="secondary">RESET SESSION</button></div><div class="spec-row"><div><b>06</b><span>INITIAL CIRCUITS</span></div><div><b>05</b><span>VEHICLE PROFILES</span></div><div><b>60</b><span>RENDER TARGET / FPS</span></div></div></section>
-  <section class="sim"><div class="sim-head"><div><span class="eyebrow">LIVE ENVIRONMENT</span><h2 id="track-title">NORDSCHLEIFE</h2></div><div class="session"><span class="live-dot"></span> FREE PRACTICE<br><small id="country">GERMANY</small></div></div><div class="viewport" id="viewport"><div class="viewport-vignette"></div><div class="hud hud-left"><span>SESSION</span><b>FREE DRIVE</b><span>GEAR <strong id="gear">1</strong></span></div><div class="hud hud-right"><span>SPEED</span><b><strong id="speed">000</strong> <small>KM/H</small></b><span>TIME <strong id="timer">00:00.0</strong></span></div><div class="center-mark">APEX <i>RACING</i></div><div class="viewport-footer"><span id="state">READY · PRESS ENTER THE CIRCUIT</span><span>W A S D / ARROWS</span></div></div><div class="sim-bottom"><span><i class="key">W</i> ACCELERATE</span><span><i class="key">S</i> BRAKE</span><span><i class="key">A</i><i class="key">D</i> STEER</span><span><i class="key">SPACE</i> HANDBRAKE</span></div></section></main>
-  <footer><span>APEX RACING © 2026</span><span>BUILT FOR THE LOVE OF DRIVING</span><span class="multiplayer">MULTIPLAYER <b>SERVER NOT CONNECTED</b></span></footer>`;
-const driveButton = document.querySelector<HTMLButtonElement>("#drive")!;
-const statusLabel = document.querySelector<HTMLElement>("#state")!;
-function startSession(){ sessionActive = true; statusLabel.textContent = "SESSION ACTIVE · HOLD W TO ACCELERATE"; driveButton.textContent = "SESSION ACTIVE"; driveButton.setAttribute("aria-pressed","true"); }
-driveButton.addEventListener("click", startSession);
-driveButton.addEventListener("pointerup", startSession);
-const trackSelect = document.querySelector<HTMLSelectElement>("#track")!;
-const carSelect = document.querySelector<HTMLSelectElement>("#car")!;
-tracks.forEach((t,i)=>trackSelect.add(new Option(t.name,i.toString())));
-cars.forEach((c,i)=>carSelect.add(new Option(c,i.toString())));
-const viewport = document.querySelector<HTMLDivElement>("#viewport")!;
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9aa9b0); scene.fog = new THREE.Fog(0x9aa9b0, 170, 620);
-const camera = new THREE.PerspectiveCamera(54,1,.1,1200);
-const renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
-viewport.prepend(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdcecff,0x35402f,2.1));
-const sun = new THREE.DirectionalLight(0xffedcf,3.2); sun.position.set(-90,150,60); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-230; sun.shadow.camera.right=230; sun.shadow.camera.top=230; sun.shadow.camera.bottom=-230; scene.add(sun);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshStandardMaterial({color:0x344438,roughness:1})); ground.rotation.x=-Math.PI/2; ground.position.y=-.7; ground.receiveShadow=true; scene.add(ground);
-const roadGroup=new THREE.Group(); scene.add(roadGroup);
-const carGroup=new THREE.Group(); scene.add(carGroup);
-const mat=(color:number,roughness=.45,metalness=.15)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-function makeCar(index:number){ carGroup.clear(); const paint=[0xb51e27,0xd9dfe1,0xe8e8e8,0x7d858b,0x536d78][index]; const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.62,4.55),mat(paint,.25,.55)); body.position.y=.95; body.castShadow=true; carGroup.add(body); const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.62,2.05),mat(index===0?0x9b1820:0x252c33,.18,.35)); cabin.position.set(0,1.52,-.25); cabin.castShadow=true; carGroup.add(cabin); const glass=new THREE.Mesh(new THREE.BoxGeometry(1.62,.45,1.75),new THREE.MeshPhysicalMaterial({color:0x17232b,metalness:.4,roughness:.12,transparent:true,opacity:.78})); glass.position.set(0,1.57,-.25); carGroup.add(glass); for(const x of [-1.12,1.12]) for(const z of [-1.45,1.45]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.27,24),mat(0x101215,.8));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.55,z);wheel.castShadow=true;carGroup.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.29,16),mat(0x9ca5ad,.25,.8));hub.rotation.z=Math.PI/2;hub.position.set(x*1.01,.55,z);carGroup.add(hub);} const spoiler=new THREE.Mesh(new THREE.BoxGeometry(1.8,.09,.38),mat(0x17191d,.3,.5));spoiler.position.set(0,1.55,1.95);carGroup.add(spoiler); }
-function buildTrack(t:Track){roadGroup.clear();const curve=new THREE.CatmullRomCurve3(t.points.map(p=>new THREE.Vector3(...p)),true,"catmullrom",.25);const samples=420, verts:number[]=[], indices:number[]=[]; for(let i=0;i<=samples;i++){const u=i/samples,p=curve.getPointAt(u),tan=curve.getTangentAt(u),side=new THREE.Vector3(-tan.z,0,tan.x).normalize(); for(const s of [-1,1]){const v=p.clone().addScaledVector(side,s*t.width/2);verts.push(v.x,v.y-.12,v.z);} if(i<samples){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}} const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const road=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x25282b,roughness:.94,side:THREE.DoubleSide}));road.receiveShadow=true;roadGroup.add(road);
- for(const side of [-1,1]){const points:THREE.Vector3[]=[];for(let i=0;i<=samples;i++){const p=curve.getPointAt(i/samples),tan=curve.getTangentAt(i/samples);points.push(p.add(new THREE.Vector3(-tan.z,0,tan.x).normalize().multiplyScalar(side*(t.width/2+.5))).add(new THREE.Vector3(0,.02,0)));}const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),samples,.11,5,false),mat(0xd5d4cb,.8));roadGroup.add(line);}
- for(let i=0;i<samples;i+=3){const p=curve.getPointAt(i/samples);for(const side of [-1,1]){const tan=curve.getTangentAt(i/samples),pos=p.clone().add(new THREE.Vector3(-tan.z,0,tan.x).normalize().multiplyScalar(side*(t.width/2+1.4)));const curb=new THREE.Mesh(new THREE.BoxGeometry(1.15,.12,.55),mat(i%2?0xe9e5dc:0xb12b2b));curb.position.copy(pos);curb.position.y=.02;curb.rotation.y=Math.atan2(tan.x,tan.z);roadGroup.add(curb);}}
- const start=curve.getPointAt(.015),dir=curve.getTangentAt(.015);carGroup.position.set(start.x,.1,start.z);carGroup.rotation.y=Math.atan2(dir.x,dir.z);position.copy(start);heading=Math.atan2(dir.x,dir.z);speed=0; }
-let position=new THREE.Vector3(),heading=0,speed=0,elapsed=0,last=performance.now();const keys=new Set<string>();
-function updateTrack(){const t=tracks[Number(trackSelect.value)];buildTrack(t);document.querySelector("#track-title")!.textContent=t.name.toUpperCase();document.querySelector("#country")!.textContent=t.country;}
-updateTrack();makeCar(0);
-trackSelect.addEventListener("change",()=>{updateTrack();});
-carSelect.addEventListener("change",()=>{makeCar(Number(carSelect.value));document.querySelector("#vehicle-note")!.textContent="VEHICLE PROFILE · "+cars[Number(carSelect.value)].toUpperCase();});
+const root = document.querySelector<HTMLDivElement>("#app");
 
-document.querySelector("#reset")!.addEventListener("click",()=>{updateTrack();speed=0;elapsed=0;sessionActive=false;driveButton.textContent="ENTER THE CIRCUIT ↗";driveButton.setAttribute("aria-pressed","false");statusLabel.textContent="READY · PRESS ENTER THE CIRCUIT";});
-window.addEventListener("keydown",e=>{keys.add(e.code);if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();if(e.code==="Enter")startSession();});
-window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>keys.clear());
-function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}new ResizeObserver(resize).observe(viewport);resize();
-function animate(now:number){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if(sessionActive){const throttle=keys.has("KeyW")||keys.has("ArrowUp"),brake=keys.has("KeyS")||keys.has("ArrowDown"),left=keys.has("KeyA")||keys.has("ArrowLeft"),right=keys.has("KeyD")||keys.has("ArrowRight");const hand=keys.has("Space");const accel=Number(throttle)*23-Number(brake)*38-(speed>0?2.2:0);speed=THREE.MathUtils.clamp(speed+accel*dt,0,92);const steer=(Number(left)-Number(right))*Math.min(1,speed/7)*1.9;heading+=steer*dt*(hand?1.5:1)*Math.sign(speed||1);position.x+=Math.sin(heading)*speed*dt;position.z+=Math.cos(heading)*speed*dt;carGroup.position.set(position.x,.1,position.z);carGroup.rotation.y=heading;elapsed+=dt;}const follow=new THREE.Vector3(position.x-Math.sin(heading)*10,5.2,position.z-Math.cos(heading)*10);camera.position.lerp(follow,.09);camera.lookAt(position.x,1,position.z);renderer.render(scene,camera);document.querySelector("#speed")!.textContent=Math.round(speed*3.6).toString().padStart(3,"0");document.querySelector("#gear")!.textContent=speed<1?"N":String(Math.min(6,Math.ceil(speed/15)));document.querySelector("#timer")!.textContent=new Date(elapsed*1000).toISOString().slice(14,19)+"."+Math.floor(elapsed*10%10);}
-requestAnimationFrame(animate);
+if (!root) {
+  throw new Error("APEX RACING could not find its application root element.");
+}
+
+try {
+  const game = new Game(root);
+  game.start();
+} catch (error) {
+  console.error("[APEX RACING] Engine initialization failed:", error);
+  showFatalError(root, error);
+}
