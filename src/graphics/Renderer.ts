@@ -1,18 +1,19 @@
 import * as THREE from "three";
 import type { QualityProfile } from "../core/Settings";
 
+export type ResizeCallback = (width: number, height: number) => void;
+
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
   private resizeObserver: ResizeObserver | null = null;
-  private onContextLost: (() => void) | null = null;
   private disposed = false;
 
   constructor(
     private readonly container: HTMLElement,
     private profile: QualityProfile,
-    onContextLost: () => void
+    private readonly onContextLost: () => void,
+    private readonly onResize: ResizeCallback = () => undefined
   ) {
-    this.onContextLost = onContextLost;
     this.renderer = new THREE.WebGLRenderer({
       antialias: profile.antialias,
       alpha: false,
@@ -42,8 +43,7 @@ export class GameRenderer {
   }
 
   render(scene: THREE.Scene, camera: THREE.Camera): void {
-    if (this.disposed) return;
-    this.renderer.render(scene, camera);
+    if (!this.disposed) this.renderer.render(scene, camera);
   }
 
   dispose(): void {
@@ -61,10 +61,11 @@ export class GameRenderer {
     const width = Math.max(1, Math.floor(this.container.clientWidth));
     const height = Math.max(1, Math.floor(this.container.clientHeight));
     this.renderer.setSize(width, height, false);
+    this.onResize(width, height);
   };
 
   private readonly handleContextLost = (event: Event): void => {
     event.preventDefault();
-    this.onContextLost?.();
+    this.onContextLost();
   };
 }
