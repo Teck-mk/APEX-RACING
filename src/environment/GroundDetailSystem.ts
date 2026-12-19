@@ -154,7 +154,7 @@ export class GroundDetailSystem {
     const grass = new THREE.InstancedMesh(geometry, material, capacity);
     grass.name = "FOREST_FLOOR_GRASS_TUFTS";
     grass.castShadow = false;
-    grass.receiveShadow = true;
+    grass.receiveShadow = false;
 
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
@@ -208,8 +208,8 @@ export class GroundDetailSystem {
     });
     const rocks = new THREE.InstancedMesh(geometry, material, capacity);
     rocks.name = "FOREST_FLOOR_ROCKS";
-    rocks.castShadow = true;
-    rocks.receiveShadow = true;
+    rocks.castShadow = false;
+    rocks.receiveShadow = false;
 
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
