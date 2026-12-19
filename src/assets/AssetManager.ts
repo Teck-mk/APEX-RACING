@@ -19,7 +19,7 @@ export class AssetManager {
       return gltf.scene;
     }).catch((error: unknown) => {
       this.modelPromises.delete(url);
-      throw new Error(\`Failed to load 3D asset "\${url}": \${error instanceof Error ? error.message : String(error)}\`);
+      throw new Error("Failed to load 3D asset \"" + url + "\": " + (error instanceof Error ? error.message : String(error)));
     });
 
     this.modelPromises.set(url, request);
