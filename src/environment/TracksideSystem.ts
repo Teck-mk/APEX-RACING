@@ -3,6 +3,60 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { TrackDefinition } from "../tracks/TrackCatalog";
 import { createSurfaceMaterial } from "./ProceduralMaterials";
 
+
+function makeWBeamGeometry(
+  curve: THREE.CatmullRomCurve3,
+  sideSign: number,
+  railOffset: number,
+  height: number,
+  samples: number
+): THREE.BufferGeometry {
+  // Thin, closed corrugated section approximating a formed W-profile steel barrier.
+  const profile: Array<[number, number]> = [
+    [0, -0.16], [0.12, -0.10], [0.12, -0.04], [0, 0],
+    [0.12, 0.04], [0.12, 0.10], [0, 0.16],
+    [-0.045, 0.16], [0.075, 0.10], [0.075, 0.04],
+    [-0.045, 0], [0.075, -0.04], [0.075, -0.10], [-0.045, -0.16]
+  ];
+  const profileCount = profile.length;
+  const positions = new Float32Array((samples + 1) * profileCount * 3);
+  const indices = new Uint32Array(samples * profileCount * 6);
+
+  for (let sampleIndex = 0; sampleIndex <= samples; sampleIndex++) {
+    const progress = sampleIndex / samples;
+    const point = curve.getPointAt(progress);
+    const tangent = curve.getTangentAt(progress).normalize();
+    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+    for (let profileIndex = 0; profileIndex < profileCount; profileIndex++) {
+      const [lateral, vertical] = profile[profileIndex];
+      const offset = railOffset + lateral;
+      const vertex = (sampleIndex * profileCount + profileIndex) * 3;
+      positions[vertex] = point.x + normal.x * sideSign * offset;
+      positions[vertex + 1] = point.y + height + vertical;
+      positions[vertex + 2] = point.z + normal.z * sideSign * offset;
+    }
+
+    if (sampleIndex < samples) {
+      for (let profileIndex = 0; profileIndex < profileCount; profileIndex++) {
+        const nextProfile = (profileIndex + 1) % profileCount;
+        const a = sampleIndex * profileCount + profileIndex;
+        const b = (sampleIndex + 1) * profileCount + profileIndex;
+        const c = (sampleIndex + 1) * profileCount + nextProfile;
+        const d = sampleIndex * profileCount + nextProfile;
+        const offset = (sampleIndex * profileCount + profileIndex) * 6;
+        indices.set([a, b, d, b, c, d], offset);
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export class TracksideSystem {
   readonly group = new THREE.Group();
   private readonly up = new THREE.Vector3(0, 1, 0);
@@ -121,21 +175,11 @@ export class TracksideSystem {
 
     for (const sign of [-1, 1]) {
       for (const height of [0.78, 1.48]) {
-        const points: THREE.Vector3[] = [];
-        for (let i = 0; i <= railSamples; i++) {
-          const progress = i / railSamples;
-          const point = curve.getPointAt(progress);
-          const tangent = curve.getTangentAt(progress);
-          const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
-          point.addScaledVector(normal, sign * railOffset);
-          point.y += height;
-          points.push(point);
-        }
         const rail = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true, "catmullrom", 0.15), railSamples, 0.078, 12, true),
+          makeWBeamGeometry(curve, sign, railOffset, height, railSamples),
           railMaterial.clone()
         );
-        rail.name = "ARMCO_GUARDRAIL";
+        rail.name = "CORRUGATED_W_PROFILE_ARMCO_GUARDRAIL";
         rail.castShadow = true;
         rail.receiveShadow = true;
         this.group.add(rail);
@@ -144,7 +188,7 @@ export class TracksideSystem {
 
     const postStep = 8;
     const postCount = Math.ceil(railSamples / postStep) * 2;
-    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.095, 1.08, 14, 3), postMaterial, postCount);
+    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.095, 1.72, 14, 3), postMaterial, postCount);
     posts.name = "GUARDRAIL_POSTS";
     let index = 0;
     for (let i = 0; i < railSamples; i += postStep) {
