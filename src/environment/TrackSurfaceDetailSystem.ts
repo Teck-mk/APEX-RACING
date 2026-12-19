@@ -53,7 +53,7 @@ export class TrackSurfaceDetailSystem {
         const halfWidth = 0.095 + Math.min(0.045, curvature * 0.09);
         const inner = point.clone().addScaledVector(normal, centerOffset - halfWidth);
         const outer = point.clone().addScaledVector(normal, centerOffset + halfWidth);
-        const baseY = point.y - 0.12 + 0.009;
+        const baseY = point.y - 0.12 + 0.001;
         const vertex = index * 2;
 
         positions.set([inner.x, baseY, inner.z, outer.x, baseY, outer.z], vertex * 3);
@@ -90,7 +90,7 @@ export class TrackSurfaceDetailSystem {
   private addRepairPatches(track: TrackDefinition, curve: THREE.CatmullRomCurve3): void {
     const random = makeRandom(0x50415443);
     const count = Math.max(12, Math.floor(curve.getLength() / 26));
-    const geometry = new RoundedBoxGeometry(1.12, 0.014, 2.4, 2, 0.006);
+    const geometry = new RoundedBoxGeometry(1.12, 0.002, 2.4, 2, 0.001);
     const material = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.97,
@@ -115,7 +115,7 @@ export class TrackSurfaceDetailSystem {
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
       const lateral = (random() - 0.5) * track.width * 0.38;
       position.copy(point).addScaledVector(normal, lateral);
-      position.y = point.y - 0.12 + 0.009;
+      position.y = point.y - 0.12 + 0.001;
       quaternion.setFromAxisAngle(up, Math.atan2(tangent.x, tangent.z));
       scale.set(0.72 + random() * 0.72, 1, 0.72 + random() * 0.7);
       matrix.compose(position, quaternion, scale);

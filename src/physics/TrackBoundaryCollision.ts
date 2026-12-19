@@ -22,7 +22,7 @@ export class TrackBoundaryCollision {
   private readonly segments: BoundarySegment[] = [];
   private readonly railOffset: number;
 
-  constructor(track: TrackDefinition, sampleCount = 960) {
+  constructor(track: TrackDefinition, sampleCount = 1600) {
     this.railOffset = track.width * 0.5 + 4.6;
     const curve = new THREE.CatmullRomCurve3(
       track.points.map((point) => new THREE.Vector3(...point)),
@@ -50,6 +50,35 @@ export class TrackBoundaryCollision {
         tangentZ: abz * inverseLength
       });
     }
+  }
+
+  resolveMotion(
+    startX: number,
+    startZ: number,
+    endX: number,
+    endZ: number,
+    vehicleWidth: number,
+    vehicleLength: number,
+    heading: number
+  ): BoundaryResolution {
+    const distance = Math.hypot(endX - startX, endZ - startZ);
+    const steps = Math.max(1, Math.min(32, Math.ceil(distance / 0.4)));
+    let safeX = startX;
+    let safeZ = startZ;
+
+    for (let step = 1; step <= steps; step++) {
+      const t = step / steps;
+      const candidateX = THREE.MathUtils.lerp(startX, endX, t);
+      const candidateZ = THREE.MathUtils.lerp(startZ, endZ, t);
+      const result = this.resolve(candidateX, candidateZ, vehicleWidth, vehicleLength, heading);
+      if (result.collided) {
+        return { x: safeX, z: safeZ, collided: true, side: result.side };
+      }
+      safeX = candidateX;
+      safeZ = candidateZ;
+    }
+
+    return { x: safeX, z: safeZ, collided: false, side: 0 };
   }
 
   resolve(x: number, z: number, vehicleWidth: number, vehicleLength: number, heading: number): BoundaryResolution {
@@ -93,7 +122,7 @@ export class TrackBoundaryCollision {
     const halfExtent =
       Math.abs(nearestSideX * rightX + nearestSideZ * rightZ) * vehicleWidth * 0.5 +
       Math.abs(nearestSideX * forwardX + nearestSideZ * forwardZ) * vehicleLength * 0.5;
-    const allowedCenterOffset = Math.max(0, this.railOffset - halfExtent - 0.22);
+    const allowedCenterOffset = Math.max(0, this.railOffset - halfExtent - 0.42);
 
     if (Math.abs(offset) <= allowedCenterOffset) return { x, z, collided: false, side: 0 };
 

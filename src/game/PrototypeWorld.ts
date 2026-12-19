@@ -132,12 +132,12 @@ export class PrototypeWorld {
     const isBus = this.vehicle.id === "articulated-bus";
     const vehicleWidth = isBus ? 2.5 : 2.05;
     const vehicleLength = isBus ? 10.5 : this.vehicle.id === "ferrari-308-gts" ? 4.45 : 4.8;
-    const boundary = this.boundaryCollision.resolve(proposedX, proposedZ, vehicleWidth, vehicleLength, this.heading);
+    const boundary = this.boundaryCollision.resolveMotion(this.position.x, this.position.z, proposedX, proposedZ, vehicleWidth, vehicleLength, this.heading);
 
     this.position.x = boundary.x;
     this.position.z = boundary.z;
     if (boundary.collided) {
-      // The visible Armco rails now have a matching collision boundary in this prototype.
+      // Stop at the last verified safe point; swept checks prevent tunnelling between frames.
       this.speed = 0;
     }
 
