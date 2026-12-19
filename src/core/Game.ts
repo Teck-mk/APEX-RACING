@@ -54,7 +54,7 @@ export class Game {
 
     this.loop = new GameLoop({
       fixedUpdate: (stepSeconds) => this.fixedUpdate(stepSeconds),
-      update: (deltaSeconds) => this.update(deltaSeconds),
+      update: (deltaSeconds, interpolation) => this.update(deltaSeconds, interpolation),
       render: () => this.renderer.render(this.world.scene, this.world.cameraRig.camera)
     });
 
@@ -153,8 +153,8 @@ export class Game {
     this.world.fixedUpdate(stepSeconds, this.input);
   };
 
-  private readonly update = (deltaSeconds: number): void => {
-    this.world.update(deltaSeconds);
+  private readonly update = (deltaSeconds: number, interpolation: number): void => {
+    this.world.update(deltaSeconds, interpolation);
     this.lastHudUpdate += deltaSeconds;
     if (this.lastHudUpdate >= 0.05) {
       this.lastHudUpdate = 0;
